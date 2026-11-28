@@ -39,9 +39,9 @@ After a merge, grep for each one and confirm it is still there.
 | Wiring                                                                                                            | Where it lives now                                                                           | What breaks without it                                                                                           |
 | ----------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
 | `source-control` and `timeline` surface kinds, `openTimeline`, `revealInFiles`, `renameFilePath`, `closeFilePath` | `apps/web/src/rightPanelStore.ts`                                                            | Surfaces never open; renamed or deleted files leave stale tabs                                                   |
-| `RIGHT_PANEL_STORAGE_VERSION` is the fork's own bump (currently 15)                                               | `apps/web/src/rightPanelStore.ts`                                                            | Saved panel state from an older build fails to load. If upstream raises its own version, set the fork's above it |
+| `RIGHT_PANEL_STORAGE_VERSION` is the fork's own bump (currently 17)                                               | `apps/web/src/rightPanelStore.ts`                                                            | Saved panel state from an older build fails to load. If upstream raises its own version, set the fork's above it |
 | `addSourceControlSurfaceStable`, `openTimelineSurfaceStable`, `revealInFilesSurfaceStable`                        | `apps/web/src/components/chat/useRightPanelActions.ts`, used by `ChatView.tsx`               | Launcher item and timeline links do nothing                                                                      |
-| `onAddSourceControl` / `sourceControlAvailable` props                                                             | `ChatView.tsx` (via `ChatRightPanel`) and `components/pullRequest/PullRequestsPage.tsx`      | Typecheck fails, or the launcher item disappears                                                                 |
+| `onAddSourceControl` / `sourceControlAvailable` props (optional; only the chat view passes them)                  | `ChatView.tsx` (via `ChatRightPanel`)                                                        | The launcher item disappears from the chat view                                                                  |
 | Source control launcher letter `G`, unique among the launcher's `shortcut` letters                                | `apps/web/src/components/RightPanelTabs.tsx` (both launcher action lists)                    | A duplicate letter silently loses: the first match wins, so the other surface has no key                         |
 | Surface rendering for `source-control` and `timeline`                                                             | `apps/web/src/components/chat/RightPanelSurfaceContent.tsx`, `RightPanelTabs.tsx`            | Tab opens empty                                                                                                  |
 | `fileSurfaceFocus` in the shortcut context                                                                        | `apps/web/src/shortcuts/dispatcher.ts` (`readFocusContext`)                                  | `mod+f` / `mod+h` stay on thread find                                                                            |
@@ -52,7 +52,7 @@ After a merge, grep for each one and confirm it is still there.
 | `scm.*` and `projects.renameEntry` / `deleteEntry` scopes                                                         | `apps/server/src/auth/RpcAuthorization.ts`, `packages/contracts/src/clientRpcPermissions.ts` | Requests are refused as unauthorized                                                                             |
 | Mocked `resolveFileContextMenuAbsolutePath`                                                                       | `apps/web/src/components/files/FileBrowserPanel.browser.test.tsx`                            | Upstream rewrites this test; without the mock it fails to load                                                   |
 | `wordWrapOverrideAtom` in place of the `wordWrapOverride` `useState`                                              | `apps/web/src/components/files/FilePreviewPanel.tsx`                                         | Line wrap resets to the default on every thread switch                                                           |
-| `!isInSaveShortcutOwner(event.target)` in the `composer.stash` registration's `when`                              | `apps/web/src/components/chat/useComposerStash.ts`                                           | `Ctrl`/`Cmd`+`S` in the source control diff also stashes the composer prompt                                     |
+| `&& !isInSaveShortcutOwner(event.target)` in the `composer.stash` registration's `when`                           | `apps/web/src/components/chat/useComposerStash.ts`                                           | `Ctrl`/`Cmd`+`S` in the source control diff also stashes the composer prompt                                     |
 | `isSoftwareKeyboardOpen \|\| !hasFinePointer` passed to `composerCommandKeyHandler`                               | `apps/web/src/components/chat/ChatComposer.tsx`                                              | Enter sends the prompt on iPhone Safari after the first keyboard session                                         |
 
 **Why the server has a separate scm RPC group:** one group holding every method exceeds
@@ -239,7 +239,10 @@ The tree's menu is built in `FileBrowserPanel.tsx` on top of upstream's
 **What it does:** with an open file focused, `mod+f` finds and `mod+h` (also `mod+alt+f`,
 since macOS takes `cmd+h`) replaces. Match case, whole word, regex (with `$1` and `$&` in
 replacements), Enter / Shift+Enter between matches, Escape to close. Replace all is one
-undo step. Rendered Markdown is searchable by its visible text, without replace.
+undo step. Rendered Markdown is searchable by its visible text, without replace. Upstream
+renders Markdown as a virtualized list, so rendered find only sees the pieces currently
+mounted (near the viewport); switch to source view to search a long document in full. A
+file over 1 MB opens in upstream's streamed large-text view, which has no find.
 
 **How it works**
 
@@ -351,20 +354,20 @@ still migrates.
 **What it does:** the desktop app provisions SSH remotes from this fork's GitHub releases
 instead of upstream's, so a remote runs the same fork version as the desktop.
 
-**How it works:** the desktop reads `T3CODE_RELEASE_BASE_URL` (`CLI_RELEASE_BASE_URL_ENV`)
-and passes it with the archive version to the SSH runner, which downloads from that base.
-Unset keeps upstream's default. Every version bump needs a matching fork CLI release, or
+**How it works:** upstream now carries this itself: the desktop reads
+`T3CODE_RELEASE_BASE_URL` (`CLI_RELEASE_BASE_URL_ENV`) from the host environment and passes
+it with the archive version to the SSH runner, which downloads from that base. Unset keeps
+upstream's default, so the fork only has to set the variable on the host. Every version bump needs a matching fork CLI release, or
 remotes 404. See [version-bump-fork.md](../operations/version-bump-fork.md).
 
-**References:** `apps/desktop/src/app/DesktopConfig.ts` (`cliReleaseBaseUrl`),
-`DesktopEnvironment.ts`, `resolveDesktopSshCliRunner` in `apps/desktop/src/main.ts`,
+**References:** `resolveDesktopSshCliRunner` in `apps/desktop/src/ssh/DesktopSshEnvironment.ts`,
 `packages/ssh/src/tunnel.ts` (`buildRemoteT3RunnerScript`),
 `packages/shared/src/cliRelease.ts`.
 
 **Verify**
 
-- [ ] `releaseBaseUrl` still flows from `DesktopConfig` through `main.ts` to
-      `buildRemoteT3RunnerScript`.
+- [ ] `resolveDesktopSshCliRunner` still reads `CLI_RELEASE_BASE_URL_ENV` and passes
+      `releaseBaseUrl` to `buildRemoteT3RunnerScript` (its test covers this).
 
 ## Release and dependency pins
 

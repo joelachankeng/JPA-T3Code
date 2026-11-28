@@ -1,19 +1,8 @@
-/**
- * Find inside a rendered document, such as Markdown in view mode.
- *
- * A source surface searches the text it paints and addresses matches by line,
- * because the renderer mounts one `[data-line]` row per line. A rendered
- * document has neither: the reader sees `Title`, never `## Title`, and the
- * tree it reads is paragraphs and list items rather than rows. So matching runs
- * over a flat transcript of the rendered text and matches are resolved back
- * through the text nodes that produced it.
- *
- * Block boundaries become newlines in the transcript, which keeps the per-line
- * matching in `fileFind` honest: `^` and `$` anchor per paragraph, `.` cannot
- * run from one list item into the next, and a match never spans two blocks.
- */
+// Find inside a rendered document, such as Markdown in view mode. Matching runs over a flat
+// transcript of the rendered text and resolves back through its text nodes. Block boundaries
+// become newlines, so `^`/`$` anchor per paragraph and a match never spans two blocks.
 
-import { THREAD_FIND_BLOCK_TAGS } from "@t3tools/shared/threadFindText";
+import { THREAD_FIND_BLOCK_TAGS } from "@t3tools/shared/threadFindBlockTags";
 
 interface RenderedTextSegment {
   readonly node: Text;
