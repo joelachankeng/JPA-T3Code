@@ -1,3 +1,4 @@
+import { T, useGT, useMessages } from "gt-react";
 import { useEffect, useRef, useState } from "react";
 
 import { Button } from "~/components/ui/button";
@@ -57,6 +58,8 @@ export function ProjectFilePathDialog({
   onClose,
   submit,
 }: ProjectFilePathDialogProps) {
+  const gt = useGT();
+  const messages = useMessages();
   const inputRef = useRef<HTMLInputElement>(null);
   const [value, setValue] = useState("");
   const [dirty, setDirty] = useState(false);
@@ -72,6 +75,7 @@ export function ProjectFilePathDialog({
     setPending(false);
   }
 
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- focuses the input and selects the name once the dialog's DOM is mounted
   useEffect(() => {
     if (target === null) return;
     const { selection } = initialField(target);
@@ -84,7 +88,7 @@ export function ProjectFilePathDialog({
     return () => window.cancelAnimationFrame(frame);
   }, [target]);
 
-  const resolved = resolveNewProjectFilePath(value);
+  const resolved = resolveNewProjectFilePath(value, messages);
   const handleSubmit = async () => {
     setDirty(true);
     if (target === null || "error" in resolved) return;
@@ -97,7 +101,7 @@ export function ProjectFilePathDialog({
       target.isDirectory &&
       resolved.relativePath.startsWith(`${target.relativePath}/`)
     ) {
-      setSubmitError("A folder cannot be moved inside itself.");
+      setSubmitError(gt("A folder cannot be moved inside itself."));
       return;
     }
     setSubmitError(null);
@@ -112,7 +116,7 @@ export function ProjectFilePathDialog({
   };
 
   const renaming = openedFor?.kind === "rename";
-  const noun = openedFor?.kind === "rename" && openedFor.isDirectory ? "folder" : "file";
+  const renamingFolder = openedFor?.kind === "rename" && openedFor.isDirectory;
   const message = (dirty && "error" in resolved ? resolved.error : null) ?? submitError;
   return (
     <Dialog
@@ -123,17 +127,36 @@ export function ProjectFilePathDialog({
     >
       <DialogPopup className="max-w-md">
         <DialogHeader>
-          <DialogTitle>{renaming ? `Rename ${noun}` : "New file"}</DialogTitle>
+          <DialogTitle>
+            {renaming ? (renamingFolder ? gt("Rename folder") : gt("Rename file")) : gt("New file")}
+          </DialogTitle>
           <DialogDescription>
-            {renaming ? `Renames or moves the ${noun} within` : "Creates an empty file in"}{" "}
-            {projectName}
-            {renaming ? "." : " and opens it."} Folders in the path are created as needed.
+            {renaming
+              ? renamingFolder
+                ? gt(
+                    "Renames or moves the folder within {projectName}. Folders in the path are created as needed.",
+                    { projectName },
+                  )
+                : gt(
+                    "Renames or moves the file within {projectName}. Folders in the path are created as needed.",
+                    { projectName },
+                  )
+              : gt(
+                  "Creates an empty file in {projectName} and opens it. Folders in the path are created as needed.",
+                  { projectName },
+                )}
           </DialogDescription>
         </DialogHeader>
         <DialogPanel>
           <Input
             ref={inputRef}
-            aria-label={renaming ? `Renamed ${noun} path` : "New file path"}
+            aria-label={
+              renaming
+                ? renamingFolder
+                  ? gt("Renamed folder path")
+                  : gt("Renamed file path")
+                : gt("New file path")
+            }
             placeholder="notes.md"
             font="mono"
             aria-invalid={message !== null}
@@ -156,7 +179,7 @@ export function ProjectFilePathDialog({
         </DialogPanel>
         <DialogFooter>
           <Button type="button" variant="outline" size="sm" disabled={pending} onClick={onClose}>
-            Cancel
+            <T>Cancel</T>
           </Button>
           <Button
             type="button"
@@ -164,7 +187,13 @@ export function ProjectFilePathDialog({
             disabled={pending || "error" in resolved}
             onClick={() => void handleSubmit()}
           >
-            {pending ? (renaming ? "Renaming…" : "Creating…") : renaming ? "Rename" : "Create"}
+            {pending
+              ? renaming
+                ? gt("Renaming…")
+                : gt("Creating…")
+              : renaming
+                ? gt("Rename")
+                : gt("Create")}
           </Button>
         </DialogFooter>
       </DialogPopup>

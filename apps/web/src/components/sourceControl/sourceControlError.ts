@@ -1,11 +1,7 @@
 /**
- * One message for every Source Control failure, read or write.
- *
- * A failure the panel reports is not always git's. An environment whose server
- * predates the Source Control surface answers every `scm.*` request with an
- * unknown-tag defect, and a disconnected or unauthorized environment fails
- * before git is ever spawned. Blaming git for those sends the user digging
- * through their repository instead of at the environment they are looking at.
+ * One message for every Source Control failure. A failure is not always git's:
+ * an old server answers `scm.*` with an unknown-tag defect, and a disconnected
+ * environment fails before git runs, so those must not blame git.
  */
 import * as Cause from "effect/Cause";
 

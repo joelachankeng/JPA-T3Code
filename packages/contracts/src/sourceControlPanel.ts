@@ -1,18 +1,6 @@
-/**
- * Wire types for the Source Control surface.
- *
- * The surface renders three accordions — a repository view (working tree,
- * commit box), a commit graph, and the GitLens-style grouped views — plus a
- * per-file timeline. Everything here is read or written through the
- * environment's server, so a remote workspace behaves like a local one.
- *
- * Paths are forward-slashed and relative to the repository root, the shape
- * git's own porcelain speaks, so a Windows host and a Linux host agree on the
- * wire and a project rooted below the repository root still names every file
- * the repository contains. The one exception is `ScmTimelineInput.path`, which
- * also accepts a path relative to the project directory, because the Files
- * surface names files that way.
- */
+// Paths are forward-slashed and relative to the repository root, as git porcelain
+// speaks, so Windows and Linux hosts agree on the wire. Exception:
+// `ScmTimelineInput.path` also accepts a project-relative path, as the Files surface uses.
 import * as Schema from "effect/Schema";
 import { NonNegativeInt, PositiveInt, TrimmedNonEmptyString } from "./baseSchemas.ts";
 import { GitCommandError } from "./git.ts";

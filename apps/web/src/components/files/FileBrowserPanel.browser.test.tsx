@@ -47,7 +47,8 @@ vi.mock("./useDirectoryEntries", () => ({ useDirectoryEntries: () => directory }
 vi.mock("~/state/queries", () => ({ useProjectPathSearch: () => pathSearch }));
 vi.mock("~/fileContextMenu", () => ({
   useFileContextMenu: () => ({ buildItems: () => [], activate: () => Promise.resolve() }),
-  resolveFileContextMenuAbsolutePath: () => null,
+  resolveFileContextMenuAbsolutePath: (target: { workspaceRoot: string; filePath: string }) =>
+    `${target.workspaceRoot}/${target.filePath}`,
 }));
 const downloadFile = vi.fn();
 vi.mock("./useFileDownload", () => ({ useFileDownload: () => downloadFile }));

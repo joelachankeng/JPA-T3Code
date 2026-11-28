@@ -1,9 +1,4 @@
-/**
- * The controls at the right of the in-panel diff header: open the file being
- * diffed, walk the changes, and choose how the patch reads. Modelled on the
- * VS Code diff editor's title bar, minus the actions that only make sense
- * when there is an editor area to open a second tab in.
- */
+/** The in-panel diff header controls, modelled on the VS Code diff editor's title bar. */
 import {
   ArrowDown,
   ArrowUp,
@@ -13,6 +8,7 @@ import {
   Rows3Icon,
   TextWrapIcon,
 } from "lucide-react";
+import { useGT } from "gt-react";
 
 import { Button } from "~/components/ui/button";
 import { Toggle } from "~/components/ui/toggle-group";
@@ -36,6 +32,13 @@ type ScmDiffToolbarProps = {
 export function ScmDiffToolbar(props: ScmDiffToolbarProps) {
   const openFilePath = props.openFilePath;
   const split = props.diffStyle === "split";
+  const gt = useGT();
+  const openFileLabel = gt("Open file");
+  const whitespaceLabel = props.ignoreWhitespace
+    ? gt("Show whitespace differences")
+    : gt("Ignore whitespace differences");
+  const wrapLabel = props.wordWrap ? gt("Stop wrapping long lines") : gt("Wrap long lines");
+  const layoutLabel = split ? gt("Switch to compact view") : gt("Switch to split view");
   return (
     <span className="flex shrink-0 items-center gap-0.5">
       <Tooltip>
@@ -45,7 +48,7 @@ export function ScmDiffToolbar(props: ScmDiffToolbarProps) {
               type="button"
               variant="ghost-muted"
               size="icon-xs"
-              aria-label="Open file"
+              aria-label={openFileLabel}
               disabled={openFilePath === null}
               onClick={() => {
                 if (openFilePath !== null) props.onOpenFile(openFilePath);
@@ -56,7 +59,7 @@ export function ScmDiffToolbar(props: ScmDiffToolbarProps) {
           <FileText className="size-3.5" />
         </TooltipTrigger>
         <TooltipPopup side="bottom">
-          {openFilePath === null ? "This diff covers several files" : "Open file"}
+          {openFilePath === null ? gt("This diff covers several files") : openFileLabel}
         </TooltipPopup>
       </Tooltip>
       <Tooltip>
@@ -66,7 +69,7 @@ export function ScmDiffToolbar(props: ScmDiffToolbarProps) {
               type="button"
               variant="ghost-muted"
               size="icon-xs"
-              aria-label="Previous change"
+              aria-label={gt("Previous change")}
               disabled={!props.hasChanges}
               onClick={() => props.onGoToChange("previous")}
             />
@@ -74,7 +77,7 @@ export function ScmDiffToolbar(props: ScmDiffToolbarProps) {
         >
           <ArrowUp className="size-3.5" />
         </TooltipTrigger>
-        <TooltipPopup side="bottom">Previous change</TooltipPopup>
+        <TooltipPopup side="bottom">{gt("Previous change")}</TooltipPopup>
       </Tooltip>
       <Tooltip>
         <TooltipTrigger
@@ -83,7 +86,7 @@ export function ScmDiffToolbar(props: ScmDiffToolbarProps) {
               type="button"
               variant="ghost-muted"
               size="icon-xs"
-              aria-label="Next change"
+              aria-label={gt("Next change")}
               disabled={!props.hasChanges}
               onClick={() => props.onGoToChange("next")}
             />
@@ -91,7 +94,7 @@ export function ScmDiffToolbar(props: ScmDiffToolbarProps) {
         >
           <ArrowDown className="size-3.5" />
         </TooltipTrigger>
-        <TooltipPopup side="bottom">Next change</TooltipPopup>
+        <TooltipPopup side="bottom">{gt("Next change")}</TooltipPopup>
       </Tooltip>
       <Tooltip>
         <TooltipTrigger
@@ -99,11 +102,7 @@ export function ScmDiffToolbar(props: ScmDiffToolbarProps) {
             <Toggle
               variant="ghost"
               size="xs"
-              aria-label={
-                props.ignoreWhitespace
-                  ? "Show whitespace differences"
-                  : "Ignore whitespace differences"
-              }
+              aria-label={whitespaceLabel}
               pressed={props.ignoreWhitespace}
               onPressedChange={(pressed) => props.onIgnoreWhitespaceChange(Boolean(pressed))}
             />
@@ -111,9 +110,7 @@ export function ScmDiffToolbar(props: ScmDiffToolbarProps) {
         >
           <PilcrowIcon className="size-3.5" />
         </TooltipTrigger>
-        <TooltipPopup side="bottom">
-          {props.ignoreWhitespace ? "Show whitespace differences" : "Ignore whitespace differences"}
-        </TooltipPopup>
+        <TooltipPopup side="bottom">{whitespaceLabel}</TooltipPopup>
       </Tooltip>
       <Tooltip>
         <TooltipTrigger
@@ -121,7 +118,7 @@ export function ScmDiffToolbar(props: ScmDiffToolbarProps) {
             <Toggle
               variant="ghost"
               size="xs"
-              aria-label={props.wordWrap ? "Stop wrapping long lines" : "Wrap long lines"}
+              aria-label={wrapLabel}
               pressed={props.wordWrap}
               onPressedChange={(pressed) => props.onWordWrapChange(Boolean(pressed))}
             />
@@ -129,9 +126,7 @@ export function ScmDiffToolbar(props: ScmDiffToolbarProps) {
         >
           <TextWrapIcon className="size-3.5" />
         </TooltipTrigger>
-        <TooltipPopup side="bottom">
-          {props.wordWrap ? "Stop wrapping long lines" : "Wrap long lines"}
-        </TooltipPopup>
+        <TooltipPopup side="bottom">{wrapLabel}</TooltipPopup>
       </Tooltip>
       <Tooltip>
         <TooltipTrigger
@@ -139,10 +134,8 @@ export function ScmDiffToolbar(props: ScmDiffToolbarProps) {
             <Toggle
               variant="ghost"
               size="xs"
-              // The icon names the view on screen; the label names what a
-              // press does, so the button reads the same way as the
-              // whitespace control beside it.
-              aria-label={split ? "Switch to compact view" : "Switch to split view"}
+              // The icon names the view on screen; the label names what a press does.
+              aria-label={layoutLabel}
               pressed={split}
               onPressedChange={(pressed) => props.onDiffStyleChange(pressed ? "split" : "unified")}
             />
@@ -150,9 +143,7 @@ export function ScmDiffToolbar(props: ScmDiffToolbarProps) {
         >
           {split ? <Columns2Icon className="size-3.5" /> : <Rows3Icon className="size-3.5" />}
         </TooltipTrigger>
-        <TooltipPopup side="bottom">
-          {split ? "Switch to compact view" : "Switch to split view"}
-        </TooltipPopup>
+        <TooltipPopup side="bottom">{layoutLabel}</TooltipPopup>
       </Tooltip>
     </span>
   );

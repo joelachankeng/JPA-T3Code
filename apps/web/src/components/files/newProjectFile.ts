@@ -1,5 +1,8 @@
 import { PROJECT_WRITE_FILE_PATH_MAX_LENGTH, type ProjectEntry } from "@t3tools/contracts";
 import { isWindowsAbsolutePath } from "@t3tools/shared/path";
+import { msg } from "gt-react";
+
+import { m, type MessageResolver } from "~/i18n/messages";
 
 /**
  * Where a new file starts out: beside the entry the tree has selected, so
@@ -24,22 +27,25 @@ export type NewProjectFilePath = { readonly relativePath: string } | { readonly 
  * the right folder; absolute paths and traversal are refused because the write
  * resolves inside the project root only.
  */
-export function resolveNewProjectFilePath(input: string): NewProjectFilePath {
+export function resolveNewProjectFilePath(
+  input: string,
+  resolve: MessageResolver = m,
+): NewProjectFilePath {
   const trimmed = input.trim();
   const normalized = trimmed.replaceAll("\\", "/");
-  if (normalized === "") return { error: "Enter a file name." };
-  if (normalized.endsWith("/")) return { error: "Enter a file name, not a folder." };
+  if (normalized === "") return { error: resolve(msg("Enter a file name.")) };
+  if (normalized.endsWith("/")) return { error: resolve(msg("Enter a file name, not a folder.")) };
   const segments = normalized.split("/").filter((segment) => segment !== "");
   if (
     normalized.startsWith("/") ||
     isWindowsAbsolutePath(trimmed) ||
     segments.some((segment) => segment === "." || segment === "..")
   ) {
-    return { error: "Enter a path inside the project." };
+    return { error: resolve(msg("Enter a path inside the project.")) };
   }
   const relativePath = segments.join("/");
   if (relativePath.length > PROJECT_WRITE_FILE_PATH_MAX_LENGTH) {
-    return { error: "That path is too long." };
+    return { error: resolve(msg("That path is too long.")) };
   }
   return { relativePath };
 }

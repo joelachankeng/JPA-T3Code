@@ -255,7 +255,7 @@ describe("syncLabel", () => {
 
   it("counts both directions when the branch has diverged", () => {
     expect(syncLabel({ ahead: 2, behind: 3, upstream: "origin/main", branch: "main" })).toBe(
-      "Sync Changes — 3 to pull, 2 to push",
+      "Sync Changes: 3 to pull, 2 to push",
     );
   });
 });

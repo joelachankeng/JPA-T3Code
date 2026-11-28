@@ -22,6 +22,7 @@ const PENDING_SAVE_TIMEOUT_MS = 5_000;
 export function usePendingFileSaves(pendingFileSurfaceIds: ReadonlySet<string>) {
   const pendingRef = useRef(pendingFileSurfaceIds);
   const listenersRef = useRef(new Set<() => void>());
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- wakes the promise waiters registered by the returned function, outside React
   useEffect(() => {
     pendingRef.current = pendingFileSurfaceIds;
     for (const listener of listenersRef.current) listener();

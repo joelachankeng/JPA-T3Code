@@ -1,14 +1,11 @@
 /**
- * The Source Control Graph accordion.
- *
- * One row per commit with a drawn gutter on the left. A repository whose
- * history is linear — no merge commits, as a project without pull requests
- * will be — renders a single straight lane, which is the correct picture
- * rather than a degenerate one.
+ * The Source Control Graph accordion: one row per commit with a drawn gutter.
+ * A linear history (no merge commits) correctly renders a single straight lane.
  */
 import type { ScmCommit, ScmCommitRef, ScmLogResult } from "@t3tools/contracts";
 import { GitBranch, Cloud, Tag, RefreshCw, X } from "lucide-react";
-import { memo, useMemo } from "react";
+import { T, useGT } from "gt-react";
+import { memo } from "react";
 
 import { Button } from "~/components/ui/button";
 import { Menu, MenuItem, MenuPopup, MenuTrigger } from "~/components/ui/menu";
@@ -151,7 +148,7 @@ function RefChip(props: { readonly refEntry: ScmCommitRef }) {
         render={
           <span
             className={cn(
-              "inline-flex max-w-32 shrink-0 items-center gap-0.5 rounded-full px-1.5 py-px font-medium text-[10px]",
+              "inline-flex max-w-32 shrink-0 items-center gap-0.5 rounded-full px-1.5 py-px font-medium text-3xs",
               refEntry.kind === "head"
                 ? "bg-info text-white"
                 : refEntry.kind === "tag"
@@ -187,10 +184,12 @@ export interface SourceControlGraphProps {
 }
 
 export function SourceControlGraph(props: SourceControlGraphProps) {
+  const gt = useGT();
   const showContextMenu = useScmContextMenu();
   const commits = props.log?.commits ?? [];
-  const rows = useMemo(() => buildGraphRows(commits), [commits]);
-  const width = useMemo(() => graphWidth(rows), [rows]);
+  const rows = buildGraphRows(commits);
+  const width = graphWidth(rows);
+  const noMessage = gt("(no message)", { $context: "commit with an empty subject" });
 
   return (
     <div className="flex min-w-0 flex-col">
@@ -198,28 +197,34 @@ export function SourceControlGraph(props: SourceControlGraphProps) {
         <Menu>
           <MenuTrigger
             render={
-              <Button type="button" variant="ghost-muted" size="xs" className="gap-1">
+              <Button type="button" variant="ghost-muted" size="xs">
                 <GitBranch className="size-3" />
               </Button>
             }
           >
-            <span className="text-[11px]">{props.allBranches ? "All" : "Auto"}</span>
+            <span className="text-2xs">
+              {props.allBranches
+                ? gt("All", { $context: "graph shows all branches" })
+                : gt("Auto", { $context: "graph shows the current branch" })}
+            </span>
           </MenuTrigger>
           <MenuPopup align="start" className="min-w-44">
             <MenuItem onClick={() => props.onAllBranchesChange(false)}>
-              Current Branch Only
+              <T>Current Branch Only</T>
             </MenuItem>
-            <MenuItem onClick={() => props.onAllBranchesChange(true)}>All Branches</MenuItem>
+            <MenuItem onClick={() => props.onAllBranchesChange(true)}>
+              <T>All Branches</T>
+            </MenuItem>
           </MenuPopup>
         </Menu>
         {props.pathFilter ? (
-          <span className="inline-flex min-w-0 max-w-48 items-center gap-1 rounded-full bg-accent py-px pr-0.5 pl-2 text-[11px] text-foreground/85">
+          <span className="inline-flex min-w-0 max-w-48 items-center gap-1 rounded-full bg-accent py-px pr-0.5 pl-2 text-2xs text-foreground/85">
             <span className="truncate">{props.pathFilter}</span>
             <Button
               type="button"
               variant="ghost-muted"
               size="icon-micro"
-              aria-label="Show every commit again"
+              aria-label={gt("Show every commit again")}
               onClick={props.onClearPathFilter}
             >
               <X className="size-3" />
@@ -234,14 +239,16 @@ export function SourceControlGraph(props: SourceControlGraphProps) {
                 type="button"
                 variant="ghost-muted"
                 size="icon-xs"
-                aria-label="Refresh graph"
+                aria-label={gt("Refresh graph")}
                 onClick={props.onRefresh}
               />
             }
           >
             <RefreshCw className={cn("size-3.5", props.isPending && "animate-spin")} />
           </TooltipTrigger>
-          <TooltipPopup>Refresh</TooltipPopup>
+          <TooltipPopup>
+            <T>Refresh</T>
+          </TooltipPopup>
         </Tooltip>
       </div>
 
@@ -249,7 +256,7 @@ export function SourceControlGraph(props: SourceControlGraphProps) {
         <p className="px-3 py-3 text-destructive-foreground text-xs">{props.error}</p>
       ) : commits.length === 0 ? (
         <p className="px-3 py-3 text-muted-foreground text-xs">
-          {props.isPending ? "Loading history…" : "No commits yet."}
+          {props.isPending ? gt("Loading history…") : gt("No commits yet.")}
         </p>
       ) : (
         <div className="min-w-0">
@@ -259,7 +266,7 @@ export function SourceControlGraph(props: SourceControlGraphProps) {
               style={{ height: ROW_HEIGHT }}
             >
               <span aria-hidden="true" className="shrink-0" style={{ width: width * LANE_WIDTH }} />
-              Uncommitted changes
+              <T>Uncommitted changes</T>
             </div>
           ) : null}
           {commits.map((commit, index) => {
@@ -281,7 +288,7 @@ export function SourceControlGraph(props: SourceControlGraphProps) {
                       onContextMenu={(event) => {
                         event.preventDefault();
                         void showContextMenu(
-                          [{ id: "copy-message", label: "Copy Commit Message" }] as const,
+                          [{ id: "copy-message", label: gt("Copy Commit Message") }] as const,
                           { x: event.clientX, y: event.clientY },
                         ).then((clicked) => {
                           if (clicked === "copy-message") props.onCopyCommitMessage(commit);
@@ -297,22 +304,22 @@ export function SourceControlGraph(props: SourceControlGraphProps) {
                       isHead ? "font-medium text-foreground" : "text-foreground/85",
                     )}
                   >
-                    {commit.subject || "(no message)"}
+                    {commit.subject || noMessage}
                   </span>
                   {commit.refs.map((refEntry) => (
                     <RefChip key={`${refEntry.kind}:${refEntry.name}`} refEntry={refEntry} />
                   ))}
-                  <span className="ml-auto shrink-0 truncate text-[11px] text-muted-foreground">
+                  <span className="ml-auto shrink-0 truncate text-2xs text-muted-foreground">
                     {commit.authorName}
                   </span>
-                  <span className="w-12 shrink-0 text-right text-[11px] text-muted-foreground tabular-nums">
+                  <span className="w-12 shrink-0 text-right text-2xs text-muted-foreground tabular-nums">
                     {formatScmRelativeTime(commit.authorDate)}
                   </span>
                 </TooltipTrigger>
                 {/* The same facts GitLens puts in its own hover card. */}
                 <TooltipPopup className="max-w-96">
                   <span className="flex flex-col gap-0.5 text-left">
-                    <span className="font-medium">{commit.subject || "(no message)"}</span>
+                    <span className="font-medium">{commit.subject || noMessage}</span>
                     <span className="text-muted-foreground">
                       {commit.authorName} · {formatScmAbsoluteTime(commit.authorDate)}
                     </span>
@@ -332,7 +339,7 @@ export function SourceControlGraph(props: SourceControlGraphProps) {
                 onClick={props.onLoadMore}
                 disabled={props.isPending}
               >
-                {props.isPending ? "Loading…" : "Load more"}
+                {props.isPending ? gt("Loading…") : gt("Load more")}
               </Button>
             </div>
           ) : null}

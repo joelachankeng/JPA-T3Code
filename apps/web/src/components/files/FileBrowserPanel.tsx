@@ -317,23 +317,24 @@ export default function FileBrowserPanel({
           [
             ...(canOpenPreview ? [{ id: "open-preview", label: gt("Open preview") }] : []),
             ...fileMenuItems,
+            ...(downloadFile && item.kind !== "directory"
+              ? [{ id: "download", label: gt("Download", { $context: "verb, saves a file" }) }]
+              : []),
+            ...(absolutePath === null ? [] : [{ id: "copy-path", label: gt("Copy path") }]),
+            { id: "copy-relative-path", label: gt("Copy relative path") },
+            { id: "copy-mention", label: gt("Copy mention") },
+            { id: "add-to-chat", label: gt("Add to chat") },
             // Writes land inside the workspace only, so a host folder offers neither.
             ...(hostFolder
               ? []
               : [
                   ...(isDirectory
-                    ? [
-                        {
-                          id: "new-file" as const,
-                          label: gt("New file…"),
-                          separatorBefore: fileMenuItems.length > 0,
-                        },
-                      ]
+                    ? [{ id: "new-file" as const, label: gt("New file…"), separatorBefore: true }]
                     : []),
                   {
                     id: "rename" as const,
                     label: gt("Rename…"),
-                    separatorBefore: !isDirectory && fileMenuItems.length > 0,
+                    separatorBefore: !isDirectory,
                   },
                   {
                     id: "delete" as const,
@@ -342,31 +343,6 @@ export default function FileBrowserPanel({
                     destructive: true,
                   },
                 ]),
-            ...(downloadFile && item.kind !== "directory"
-              ? [{ id: "download", label: gt("Download", { $context: "verb, saves a file" }) }]
-              : []),
-            {
-              id: "copy-mention",
-              label: gt("Copy mention"),
-              separatorBefore: !hostFolder,
-            },
-            { id: "add-to-chat", label: gt("Add to chat") },
-            ...(absolutePath === null
-              ? []
-              : [
-                  {
-                    id: "copy-path" as const,
-                    label: gt("Copy path"),
-                    icon: "copy" as const,
-                    separatorBefore: true,
-                  },
-                ]),
-            {
-              id: "copy-relative-path" as const,
-              label: gt("Copy relative path"),
-              icon: "copy" as const,
-              separatorBefore: absolutePath === null,
-            },
             // A directory has no single history to show, and a host folder is
             // outside the repository the timeline reads.
             ...(isDirectory || hostFolder || onOpenTimeline === undefined

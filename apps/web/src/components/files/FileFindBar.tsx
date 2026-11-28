@@ -1,3 +1,4 @@
+import { T, useGT } from "gt-react";
 import { useEffect, useRef, type KeyboardEvent, type ReactNode } from "react";
 import {
   CaseSensitiveIcon,
@@ -76,25 +77,30 @@ function FileFindOptionToggle(props: {
  * rows underneath keep their own scroll position.
  */
 export function FileFindBar(props: FileFindBarProps) {
+  const gt = useGT();
   const queryRef = useRef<HTMLInputElement | null>(null);
   const replaceRef = useRef<HTMLInputElement | null>(null);
   const replacing = props.mode === "replace" && props.onReplace !== undefined;
 
-  // Opening find bumps `focusRequestId`, including when it switches the field,
-  // so that is the only trigger needed to pull focus into the right input.
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- focuses and selects the find or replace input DOM node when find opens or switches field
   useEffect(() => {
     if (!props.open) return;
     const input = props.focusField === "replace" ? replaceRef.current : queryRef.current;
     input?.focus();
     input?.select();
-  }, [props.focusField, props.focusRequestId, props.open]);
+  }, [
+    props.focusField,
+    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- Opening find bumps the request id, including when it switches field, so an open bar refocuses.
+    props.focusRequestId,
+    props.open,
+  ]);
 
   if (!props.open) return null;
 
   const hasQuery = props.query.length > 0;
   const noMatches = hasQuery && props.matchCount === 0;
   const countLabel = props.invalidPattern
-    ? "Bad pattern"
+    ? gt("Bad pattern")
     : hasQuery
       ? formatFileFindCount(props.activeIndex, props.matchCount)
       : "";
@@ -121,7 +127,7 @@ export function FileFindBar(props: FileFindBarProps) {
   return (
     <div
       role="search"
-      aria-label="Find in file"
+      aria-label={gt("Find in file")}
       className="absolute top-3 right-3 z-40 flex w-[min(26rem,calc(100%-1.5rem))] flex-col gap-1.5"
     >
       <InputGroup variant="popover" size="lg" onContextMenu={(event) => event.stopPropagation()}>
@@ -130,9 +136,9 @@ export function FileFindBar(props: FileFindBarProps) {
           type="text"
           size="sm"
           value={props.query}
-          aria-label="Find in file"
+          aria-label={gt("Find in file")}
           aria-invalid={props.invalidPattern || noMatches}
-          placeholder="Find in file"
+          placeholder={gt("Find in file")}
           maxLength={500}
           spellCheck={false}
           autoComplete="off"
@@ -150,7 +156,7 @@ export function FileFindBar(props: FileFindBarProps) {
             {countLabel}
           </span>
           <FileFindOptionToggle
-            label="Match case"
+            label={gt("Match case")}
             pressed={props.options.caseSensitive}
             onPress={() =>
               props.onOptionsChange((current) => ({
@@ -162,7 +168,7 @@ export function FileFindBar(props: FileFindBarProps) {
             <CaseSensitiveIcon />
           </FileFindOptionToggle>
           <FileFindOptionToggle
-            label="Match whole word"
+            label={gt("Match whole word")}
             pressed={props.options.wholeWord}
             onPress={() =>
               props.onOptionsChange((current) => ({ ...current, wholeWord: !current.wholeWord }))
@@ -171,7 +177,7 @@ export function FileFindBar(props: FileFindBarProps) {
             <WholeWordIcon />
           </FileFindOptionToggle>
           <FileFindOptionToggle
-            label="Use regular expression"
+            label={gt("Use regular expression")}
             pressed={props.options.regex}
             onPress={() =>
               props.onOptionsChange((current) => ({ ...current, regex: !current.regex }))
@@ -182,7 +188,7 @@ export function FileFindBar(props: FileFindBarProps) {
           <Button
             size="icon-xs"
             variant="ghost"
-            aria-label="Previous match"
+            aria-label={gt("Previous match")}
             disabled={navigationDisabled}
             onClick={props.onPrevious}
           >
@@ -191,13 +197,18 @@ export function FileFindBar(props: FileFindBarProps) {
           <Button
             size="icon-xs"
             variant="ghost"
-            aria-label="Next match"
+            aria-label={gt("Next match")}
             disabled={navigationDisabled}
             onClick={props.onNext}
           >
             <ChevronDownIcon />
           </Button>
-          <Button size="icon-xs" variant="ghost" aria-label="Close find" onClick={props.onClose}>
+          <Button
+            size="icon-xs"
+            variant="ghost"
+            aria-label={gt("Close find")}
+            onClick={props.onClose}
+          >
             <XIcon />
           </Button>
         </InputGroupAddon>
@@ -209,8 +220,8 @@ export function FileFindBar(props: FileFindBarProps) {
             type="text"
             size="sm"
             value={props.replaceQuery}
-            aria-label="Replace with"
-            placeholder="Replace with"
+            aria-label={gt("Replace with")}
+            placeholder={gt("Replace with")}
             maxLength={500}
             spellCheck={false}
             autoComplete="off"
@@ -224,7 +235,7 @@ export function FileFindBar(props: FileFindBarProps) {
                   <Button
                     size="icon-xs"
                     variant="ghost"
-                    aria-label="Replace match"
+                    aria-label={gt("Replace match")}
                     disabled={navigationDisabled}
                     onClick={props.onReplace}
                   >
@@ -232,7 +243,9 @@ export function FileFindBar(props: FileFindBarProps) {
                   </Button>
                 }
               />
-              <TooltipPopup>Replace match</TooltipPopup>
+              <TooltipPopup>
+                <T>Replace match</T>
+              </TooltipPopup>
             </Tooltip>
             <Tooltip>
               <TooltipTrigger
@@ -240,7 +253,7 @@ export function FileFindBar(props: FileFindBarProps) {
                   <Button
                     size="icon-xs"
                     variant="ghost"
-                    aria-label="Replace all matches"
+                    aria-label={gt("Replace all matches")}
                     disabled={navigationDisabled}
                     onClick={props.onReplaceAll}
                   >
@@ -248,7 +261,9 @@ export function FileFindBar(props: FileFindBarProps) {
                   </Button>
                 }
               />
-              <TooltipPopup>Replace all matches</TooltipPopup>
+              <TooltipPopup>
+                <T>Replace all matches</T>
+              </TooltipPopup>
             </Tooltip>
           </InputGroupAddon>
         </InputGroup>

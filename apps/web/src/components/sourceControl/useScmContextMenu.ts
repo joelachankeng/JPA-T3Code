@@ -1,10 +1,6 @@
 /**
- * Right-click menus for the Source Control rows.
- *
- * The host API gives a native menu inside the desktop app and a DOM fallback in
- * the browser, so a row does not have to care which client it is rendering in.
- * When no host is available the call resolves to null and the row simply has no
- * menu, rather than throwing under the pointer.
+ * Right-click menus for Source Control rows: native in desktop, DOM fallback in
+ * the browser, and null (no menu) when no host is available.
  */
 import type { ContextMenuItem } from "@t3tools/contracts";
 import { useCallback } from "react";
@@ -12,6 +8,7 @@ import { useCallback } from "react";
 import { readLocalApi } from "~/localApi";
 
 export function useScmContextMenu() {
+  // oxlint-disable-next-line t3code/no-manual-memo -- dropping it makes this hookless (no-hookless-use-function); renaming would touch every SCM caller
   return useCallback(
     <T extends string>(
       items: readonly ContextMenuItem<T>[],

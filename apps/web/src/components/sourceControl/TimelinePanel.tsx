@@ -1,11 +1,6 @@
 /**
- * The Timeline surface: one file's commit history, opened from the Files
- * surface or the Source Control surface with "Open Timeline".
- *
- * VS Code shows this as a section pinned to a file at the bottom of the
- * Explorer. T3 Code's panel model has no sections, so it becomes its own
- * surface keyed by path — which also means two files' timelines can sit beside
- * each other as tabs.
+ * The Timeline surface: one file's commit history. The panel model has no
+ * sections like VS Code's Explorer, so it is its own surface keyed by path.
  */
 import { FileDiff as PierreFileDiff } from "@pierre/diffs/react";
 import type { EnvironmentId, ScmDiffInput } from "@t3tools/contracts";
@@ -17,7 +12,8 @@ import {
   RefreshCw,
   FileClock,
 } from "lucide-react";
-import { useMemo, useState } from "react";
+import { T, useGT, useMessages } from "gt-react";
+import { useState } from "react";
 
 import { useAtomValue } from "@effect/atom-react";
 
@@ -84,34 +80,35 @@ function TimelinePanelContent(props: TimelinePanelProps) {
   const target: ScmTarget = { environmentId: props.environmentId, cwd: props.cwd };
   const timeline = useScmTimeline(target, props.relativePath, limit);
   const showContextMenu = useScmContextMenu();
+  const gt = useGT();
+  const messages = useMessages();
 
   // The list follows the file; a diff of a past commit cannot change under it.
   useScmAutoRefresh({ enabled: selection === null, refresh: timeline.refresh });
   const showRefreshing = useDelayedFlag(timeline.isPending);
   const entries = timeline.data?.entries ?? [];
 
-  const diffInput: Omit<ScmDiffInput, "cwd"> | null = useMemo(() => {
-    if (!selection) return null;
-    if (selection.kind === "working") {
-      return { path: selection.path, from: { _tag: "head" }, to: { _tag: "working" } };
-    }
-    return {
-      path: selection.path,
-      from: { _tag: "commitParent", sha: selection.sha },
-      to: { _tag: "commit", sha: selection.sha },
-    };
-  }, [selection]);
+  const diffInput: Omit<ScmDiffInput, "cwd"> | null = !selection
+    ? null
+    : selection.kind === "working"
+      ? { path: selection.path, from: { _tag: "head" }, to: { _tag: "working" } }
+      : {
+          path: selection.path,
+          from: { _tag: "commitParent", sha: selection.sha },
+          to: { _tag: "commit", sha: selection.sha },
+        };
   const diff = useScmDiff(target, diffInput);
-  const renderablePatch = useMemo(
-    () => getRenderablePatch(diff.data?.patch, `timeline-diff:${resolvedTheme}`),
-    [diff.data?.patch, resolvedTheme],
-  );
+  const renderablePatch = getRenderablePatch(diff.data?.patch, `timeline-diff:${resolvedTheme}`);
+  const noMessage = gt("(no message)", { $context: "commit with an empty subject" });
 
   if (selection) {
     const title =
       selection.kind === "working"
-        ? `${fileName(selection.path)} (Uncommitted)`
-        : `${fileName(selection.path)} — ${selection.subject || selection.sha.slice(0, 7)}`;
+        ? gt("{file} (Uncommitted)", { file: fileName(selection.path) })
+        : gt("{file}: {commit}", {
+            file: fileName(selection.path),
+            commit: selection.subject || selection.sha.slice(0, 7),
+          });
     return (
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
         <header className="flex h-8 shrink-0 items-center gap-1.5 border-border/60 border-b px-2">
@@ -119,7 +116,7 @@ function TimelinePanelContent(props: TimelinePanelProps) {
             type="button"
             variant="ghost-muted"
             size="icon-xs"
-            aria-label="Back to timeline"
+            aria-label={gt("Back to timeline")}
             onClick={() => setSelection(null)}
           >
             <ArrowLeft className="size-3.5" />
@@ -133,7 +130,7 @@ function TimelinePanelContent(props: TimelinePanelProps) {
             <TooltipPopup>{title}</TooltipPopup>
           </Tooltip>
           {diff.data ? (
-            <span className="shrink-0 font-mono text-[11px] tabular-nums">
+            <span className="shrink-0 font-mono text-2xs tabular-nums">
               <span className="text-success">+{diff.data.insertions}</span>{" "}
               <span className="text-destructive-foreground">−{diff.data.deletions}</span>
             </span>
@@ -144,7 +141,7 @@ function TimelinePanelContent(props: TimelinePanelProps) {
             <p className="px-3 py-3 text-destructive-foreground text-xs">{diff.error}</p>
           ) : diff.data?.binary ? (
             <p className="px-3 py-3 text-muted-foreground text-xs">
-              This file is binary, so there is no text diff to show.
+              <T>This file is binary, so there is no text diff to show.</T>
             </p>
           ) : renderablePatch?.kind === "files" ? (
             <DiffWorkerPoolProvider>
@@ -165,7 +162,9 @@ function TimelinePanelContent(props: TimelinePanelProps) {
             <pre className="overflow-x-auto p-2 text-xs">{renderablePatch.text}</pre>
           ) : (
             <p className="px-3 py-3 text-muted-foreground text-xs">
-              {diff.isPending ? "Loading diff…" : "This commit made no textual change here."}
+              {diff.isPending
+                ? gt("Loading diff…")
+                : gt("This commit made no textual change here.")}
             </p>
           )}
         </ScrollArea>
@@ -173,14 +172,17 @@ function TimelinePanelContent(props: TimelinePanelProps) {
     );
   }
 
+  const viewLabel = props.view === "visual" ? gt("Show as List") : gt("Show Visual History");
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col">
       <header className="flex h-8 shrink-0 items-center gap-1.5 border-border/60 border-b px-2">
         <FileClock className="size-3.5 shrink-0 text-muted-foreground" />
-        <span className="shrink-0 font-medium text-foreground text-xs">Timeline</span>
+        <span className="shrink-0 font-medium text-foreground text-xs">
+          <T>Timeline</T>
+        </span>
         <Tooltip>
           <TooltipTrigger
-            render={<span className="min-w-0 flex-1 truncate text-[11px] text-muted-foreground" />}
+            render={<span className="min-w-0 flex-1 truncate text-2xs text-muted-foreground" />}
           >
             {fileName(props.relativePath)}
           </TooltipTrigger>
@@ -193,14 +195,14 @@ function TimelinePanelContent(props: TimelinePanelProps) {
                 type="button"
                 variant="ghost-muted"
                 size="icon-xs"
-                aria-label="Refresh timeline"
+                aria-label={gt("Refresh timeline")}
                 onClick={timeline.refresh}
               />
             }
           >
             <RefreshCw className={cn("size-3.5", showRefreshing && "animate-spin")} />
           </TooltipTrigger>
-          <TooltipPopup>{showRefreshing ? "Refreshing…" : "Refresh"}</TooltipPopup>
+          <TooltipPopup>{showRefreshing ? gt("Refreshing…") : gt("Refresh")}</TooltipPopup>
         </Tooltip>
         <Tooltip>
           <TooltipTrigger
@@ -209,7 +211,7 @@ function TimelinePanelContent(props: TimelinePanelProps) {
                 type="button"
                 variant="ghost-muted"
                 size="icon-xs"
-                aria-label={props.view === "visual" ? "Show as List" : "Show Visual History"}
+                aria-label={viewLabel}
                 onClick={() => props.onViewChange(props.view === "visual" ? "list" : "visual")}
               />
             }
@@ -220,9 +222,7 @@ function TimelinePanelContent(props: TimelinePanelProps) {
               <ChartScatter className="size-3.5" />
             )}
           </TooltipTrigger>
-          <TooltipPopup>
-            {props.view === "visual" ? "Show as List" : "Show Visual History"}
-          </TooltipPopup>
+          <TooltipPopup>{viewLabel}</TooltipPopup>
         </Tooltip>
       </header>
 
@@ -232,7 +232,7 @@ function TimelinePanelContent(props: TimelinePanelProps) {
             <p className="px-3 py-3 text-destructive-foreground text-xs">{timeline.error}</p>
           ) : timeline.data && !timeline.data.tracked ? (
             <p className="px-3 py-3 text-muted-foreground text-xs">
-              This file is not tracked by git, so it has no history yet.
+              <T>This file is not tracked by git, so it has no history yet.</T>
             </p>
           ) : props.view === "visual" ? (
             <VisualHistoryChart
@@ -256,10 +256,10 @@ function TimelinePanelContent(props: TimelinePanelProps) {
                 >
                   <GitCommitHorizontal className="size-3.5 shrink-0 text-warning" />
                   <span className="min-w-0 shrink truncate text-foreground/90 text-xs italic">
-                    Uncommitted changes
+                    <T>Uncommitted changes</T>
                   </span>
-                  <span className="ml-auto shrink-0 pl-2 text-[11px] text-muted-foreground">
-                    now
+                  <span className="ml-auto shrink-0 pl-2 text-2xs text-muted-foreground">
+                    <T context="relative time of uncommitted changes">now</T>
                   </span>
                 </button>
               ) : null}
@@ -282,8 +282,8 @@ function TimelinePanelContent(props: TimelinePanelProps) {
                           event.preventDefault();
                           void showContextMenu(
                             [
-                              { id: "open-changes", label: "Open Changes" },
-                              { id: "open-file", label: "Open File" },
+                              { id: "open-changes", label: gt("Open Changes") },
+                              { id: "open-file", label: gt("Open File") },
                             ],
                             { x: event.clientX, y: event.clientY },
                           ).then((clicked) => {
@@ -304,28 +304,27 @@ function TimelinePanelContent(props: TimelinePanelProps) {
                   >
                     <GitCommitHorizontal className="size-3.5 shrink-0 text-muted-foreground" />
                     <span className="min-w-0 shrink truncate text-foreground/90 text-xs">
-                      {entry.subject || "(no message)"}
+                      {entry.subject || noMessage}
                     </span>
-                    <span className="min-w-0 shrink truncate text-[11px] text-muted-foreground">
+                    <span className="min-w-0 shrink truncate text-2xs text-muted-foreground">
                       {entry.authorName}
                     </span>
-                    <span className="ml-auto shrink-0 pl-2 text-[11px] text-muted-foreground tabular-nums">
+                    <span className="ml-auto shrink-0 pl-2 text-2xs text-muted-foreground tabular-nums">
                       {formatScmRelativeTime(entry.authorDate)}
                     </span>
                   </TooltipTrigger>
                   <TooltipPopup className="max-w-96">
                     <span className="flex flex-col gap-0.5 text-left">
-                      <span className="font-medium">{entry.subject || "(no message)"}</span>
+                      <span className="font-medium">{entry.subject || noMessage}</span>
                       <span className="text-muted-foreground">
                         {entry.authorName} · {formatScmAbsoluteTime(entry.authorDate)}
                       </span>
                       <span className="font-mono text-muted-foreground">
                         {entry.shortSha} ·{" "}
-                        {statusTitle({
-                          index: entry.state,
-                          worktree: "unmodified",
-                          conflicted: false,
-                        })}{" "}
+                        {statusTitle(
+                          { index: entry.state, worktree: "unmodified", conflicted: false },
+                          messages,
+                        )}{" "}
                         +{entry.insertions} −{entry.deletions}
                       </span>
                     </span>
@@ -334,7 +333,7 @@ function TimelinePanelContent(props: TimelinePanelProps) {
               ))}
               {entries.length === 0 && !timeline.isPending ? (
                 <p className="px-3 py-3 text-muted-foreground text-xs">
-                  No commits touch this file yet.
+                  <T>No commits touch this file yet.</T>
                 </p>
               ) : null}
               {timeline.data?.nextSkip !== null && timeline.data !== null ? (
@@ -347,7 +346,7 @@ function TimelinePanelContent(props: TimelinePanelProps) {
                     disabled={timeline.isPending}
                     onClick={() => setLimit((value) => value + PAGE_SIZE)}
                   >
-                    {timeline.isPending ? "Loading…" : "Load more"}
+                    {timeline.isPending ? gt("Loading…") : gt("Load more")}
                   </Button>
                 </div>
               ) : null}

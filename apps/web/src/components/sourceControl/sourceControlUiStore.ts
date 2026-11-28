@@ -1,11 +1,6 @@
 /**
- * Durable per-repository UI state for the Source Control surface.
- *
- * The right panel renders only its active surface, so the panel unmounts
- * whenever the user opens a file beside it. Anything held in component state —
- * the list/tree choice, which accordions are open, a half-typed commit message —
- * would be lost on the way back. This store keeps it, keyed by repository so two
- * projects do not share one presentation.
+ * Per-repository Source Control UI state that must survive the panel unmounting
+ * when the user opens a file beside it. Keyed by repository so projects differ.
  */
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";

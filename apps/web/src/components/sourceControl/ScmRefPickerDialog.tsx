@@ -6,7 +6,8 @@
 import { useAtomValue } from "@effect/atom-react";
 import type { EnvironmentId } from "@t3tools/contracts";
 import { Cloud, GitBranch, GitCommitHorizontal, Tag } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useGT } from "gt-react";
+import { useState } from "react";
 
 import { primaryServerKeybindingsAtom } from "~/state/server";
 import type { CommandPaletteActionItem } from "../CommandPalette.logic";
@@ -43,28 +44,23 @@ function RevisionItems(props: {
     state: { isPending: boolean; error: string | null },
   ) => React.ReactNode;
 }) {
+  const gt = useGT();
   // Only the commits that touched this folder, as GitLens offers.
   const log = useScmLog(
     { environmentId: props.environmentId, cwd: props.cwd },
     { path: props.path, limit: 200 },
   );
-  const items = useMemo<CommandPaletteActionItem[]>(
-    () =>
-      (log.data?.commits ?? [])
-        .filter((commit) =>
-          matches(props.query, [commit.subject, commit.shortSha, commit.authorName]),
-        )
-        .map((commit) => ({
-          kind: "action",
-          value: `revision:${commit.sha}`,
-          searchTerms: [commit.subject, commit.shortSha, commit.authorName],
-          title: commit.subject || "(no message)",
-          description: `${commit.shortSha} · ${commit.authorName} · ${formatScmRelativeTime(commit.authorDate)}`,
-          icon: <GitCommitHorizontal className="size-4 text-muted-foreground" />,
-          run: async () => props.onChoose({ ref: commit.sha, label: commit.shortSha }),
-        })),
-    [log.data, props],
-  );
+  const items: CommandPaletteActionItem[] = (log.data?.commits ?? [])
+    .filter((commit) => matches(props.query, [commit.subject, commit.shortSha, commit.authorName]))
+    .map((commit) => ({
+      kind: "action",
+      value: `revision:${commit.sha}`,
+      searchTerms: [commit.subject, commit.shortSha, commit.authorName],
+      title: commit.subject || gt("(no message)"),
+      description: `${commit.shortSha} · ${commit.authorName} · ${formatScmRelativeTime(commit.authorDate)}`,
+      icon: <GitCommitHorizontal className="size-4 text-muted-foreground" />,
+      run: async () => props.onChoose({ ref: commit.sha, label: commit.shortSha }),
+    }));
   return <>{props.render(items, { isPending: log.isPending, error: log.error })}</>;
 }
 
@@ -78,37 +74,36 @@ function RefItems(props: {
     state: { isPending: boolean; error: string | null },
   ) => React.ReactNode;
 }) {
+  const gt = useGT();
   const target = { environmentId: props.environmentId, cwd: props.cwd };
   const branches = useScmView(target, { view: "branches", includeRemote: true });
   const tags = useScmView(target, { view: "tags" });
-  const items = useMemo<CommandPaletteActionItem[]>(() => {
-    const branchNodes = branches.data?._tag === "branches" ? branches.data.branches : [];
-    const tagNodes = tags.data?._tag === "tags" ? tags.data.tags : [];
-    return [
-      ...branchNodes.map((branch): CommandPaletteActionItem => ({
-        kind: "action",
-        value: `branch:${branch.name}`,
-        searchTerms: [branch.name],
-        title: branch.name,
-        description: branch.current ? "Current branch" : branch.subject,
-        icon: branch.remote ? (
-          <Cloud className="size-4 text-muted-foreground" />
-        ) : (
-          <GitBranch className="size-4 text-muted-foreground" />
-        ),
-        run: async () => props.onChoose({ ref: branch.name, label: branch.name }),
-      })),
-      ...tagNodes.map((tag): CommandPaletteActionItem => ({
-        kind: "action",
-        value: `tag:${tag.name}`,
-        searchTerms: [tag.name],
-        title: tag.name,
-        description: tag.subject,
-        icon: <Tag className="size-4 text-muted-foreground" />,
-        run: async () => props.onChoose({ ref: tag.name, label: tag.name }),
-      })),
-    ].filter((item) => matches(props.query, item.searchTerms));
-  }, [branches.data, tags.data, props]);
+  const branchNodes = branches.data?._tag === "branches" ? branches.data.branches : [];
+  const tagNodes = tags.data?._tag === "tags" ? tags.data.tags : [];
+  const items: CommandPaletteActionItem[] = [
+    ...branchNodes.map((branch): CommandPaletteActionItem => ({
+      kind: "action",
+      value: `branch:${branch.name}`,
+      searchTerms: [branch.name],
+      title: branch.name,
+      description: branch.current ? gt("Current branch") : branch.subject,
+      icon: branch.remote ? (
+        <Cloud className="size-4 text-muted-foreground" />
+      ) : (
+        <GitBranch className="size-4 text-muted-foreground" />
+      ),
+      run: async () => props.onChoose({ ref: branch.name, label: branch.name }),
+    })),
+    ...tagNodes.map((tag): CommandPaletteActionItem => ({
+      kind: "action",
+      value: `tag:${tag.name}`,
+      searchTerms: [tag.name],
+      title: tag.name,
+      description: tag.subject,
+      icon: <Tag className="size-4 text-muted-foreground" />,
+      run: async () => props.onChoose({ ref: tag.name, label: tag.name }),
+    })),
+  ].filter((item) => matches(props.query, item.searchTerms));
   return (
     <>
       {props.render(items, {
@@ -133,14 +128,15 @@ export function ScmRefPickerDialog(props: {
   readonly onOpenChange: (open: boolean) => void;
   readonly onChoose: (choice: ScmRefChoice) => void;
 }) {
+  const gt = useGT();
   const [query, setQuery] = useState("");
   const [highlighted, setHighlighted] = useState<string | null>(null);
   const keybindings = useAtomValue(primaryServerKeybindingsAtom);
   const label =
     props.prompt ??
     (props.kind === "revision"
-      ? `Choose a commit to compare ${props.path} with`
-      : `Choose a branch or tag to compare ${props.path} with`);
+      ? gt("Choose a commit to compare {path} with", { path: props.path })
+      : gt("Choose a branch or tag to compare {path} with", { path: props.path }));
 
   const choose = (choice: ScmRefChoice) => {
     props.onOpenChange(false);
@@ -157,7 +153,10 @@ export function ScmRefPickerDialog(props: {
           ? [
               {
                 value: props.kind,
-                label: props.kind === "revision" ? "Commits" : "Branches and tags",
+                label:
+                  props.kind === "revision"
+                    ? gt("Commits", { $context: "git view name" })
+                    : gt("Branches and tags"),
                 items,
               },
             ]
@@ -173,12 +172,12 @@ export function ScmRefPickerDialog(props: {
       emptyStateMessage={
         state.error ??
         (state.isPending
-          ? "Loading…"
+          ? gt("Loading…")
           : query.trim()
-            ? "Nothing matches."
+            ? gt("Nothing matches.")
             : props.kind === "revision"
-              ? "No commits touch this path."
-              : "No branches or tags.")
+              ? gt("No commits touch this path.")
+              : gt("No branches or tags."))
       }
     />
   );
@@ -188,14 +187,14 @@ export function ScmRefPickerDialog(props: {
       {props.open ? (
         <CommandDialogPopup
           aria-label={label}
-          className="overflow-hidden p-0"
+          className="overflow-hidden"
           onBackdropPointerDown={() => props.onOpenChange(false)}
         >
           <CommandPaletteContent
             aria-label={label}
             autoHighlight="always"
-            escapeLabel="Close"
-            footerActionLabel={props.actionLabel ?? "Compare"}
+            escapeLabel={gt("Close")}
+            footerActionLabel={props.actionLabel ?? gt("Compare", { $context: "verb" })}
             inputProps={{ placeholder: label }}
             mode="none"
             onItemHighlighted={(value) => setHighlighted(typeof value === "string" ? value : null)}

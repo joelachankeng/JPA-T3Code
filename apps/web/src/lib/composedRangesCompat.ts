@@ -4,13 +4,9 @@ interface ComposedRangesHost {
   getComposedRanges: (...args: ComposedRangesArgs) => StaticRange[];
 }
 
-/**
- * Safari 17 and 18 only accept shadow roots as plain arguments to
- * `getComposedRanges` and throw on the standard `{ shadowRoots }` options
- * object. The file editor calls the standard form to find the caret inside
- * its shadow root, so without this it never learns the caret and drops every
- * keystroke and paste. Call once at startup, before any editor mounts.
- */
+// Safari 17/18 throw on the standard `{ shadowRoots }` form of `getComposedRanges`,
+// which the file editor uses to find its caret; without this it drops every
+// keystroke and paste. Call once at startup, before any editor mounts.
 export function installComposedRangesCompat(
   host: ComposedRangesHost | undefined = globalThis.Selection?.prototype,
 ): void {

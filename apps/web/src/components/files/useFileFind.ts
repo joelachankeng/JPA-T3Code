@@ -1,7 +1,8 @@
 import type { ResolvedKeybindingsConfig } from "@t3tools/contracts";
 import { VirtualizedFile, type PostRenderPhase } from "@pierre/diffs";
-import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from "react";
+import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
 
+import { useStableCallback } from "~/hooks/useStableCallback";
 import { resolveShortcutCommand } from "~/keybindings";
 
 import type { FileFindMode } from "./FileFindBar";
@@ -49,13 +50,9 @@ type FileFindPostRender = (
   phase: PostRenderPhase,
 ) => void;
 
-/**
- * Frames spent walking to a match. The virtualizer sizes unmeasured lines as
- * one row, so its estimate for a line far outside the mounted window starts out
- * badly wrong on a wrapped file and only sharpens as each scroll mounts and
- * measures more rows. Reapplying it every frame converges; this bounds the walk
- * the way the chat-link reveal bounds its own.
- */
+// The virtualizer sizes unmeasured lines as one row, so on a wrapped file its estimate
+// for a far line starts badly wrong and only sharpens as scrolling mounts rows.
+// Reapplying it every frame converges; this bounds the walk.
 const MAX_REVEAL_PASSES = 30;
 
 /** The find row plus its top offset, and the same with the replace row below it. */
@@ -174,6 +171,7 @@ export function useFileFind(input: UseFileFindInput): FileFindController {
   });
 
   const [renderedIndex, setRenderedIndex] = useState<RenderedTextIndex | null>(null);
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- indexes the rendered document's DOM text and re-reads it through a MutationObserver while find is open
   useEffect(() => {
     const root = renderedRootRef?.current ?? null;
     if (!isOpen || root === null) {
@@ -198,11 +196,15 @@ export function useFileFind(input: UseFileFindInput): FileFindController {
       observer.disconnect();
       if (frame !== null) cancelAnimationFrame(frame);
     };
-    // `documentKey` re-reads the tree when the open file changes: the surface
-    // remounts per file, so the observer would otherwise watch a detached node.
-  }, [documentKey, isOpen, renderedRootRef]);
+  }, [
+    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- The surface remounts per file, so a new document re-reads the tree instead of watching a detached node.
+    documentKey,
+    isOpen,
+    renderedRootRef,
+  ]);
 
   const searchText = text ?? renderedIndex?.text ?? null;
+  // oxlint-disable-next-line t3code/no-manual-memo -- the array's identity drives the reveal and repick effects; a fresh one each render would re-scroll to the active match
   const matches = useMemo<ReadonlyArray<FileFindMatch>>(
     () => (isOpen && searchText !== null ? findFileMatches(searchText, query, options) : []),
     [isOpen, options, query, searchText],
@@ -210,28 +212,18 @@ export function useFileFind(input: UseFileFindInput): FileFindController {
   const invalidPattern = query !== "" && compileFileFindPattern(query, options) === null;
   const activeMatchIndex = matches.length === 0 ? null : Math.min(activeIndex, matches.length - 1);
   const replacing = mode === "replace" && allowReplace;
+  const reservedTop = replacing ? REPLACE_BAR_RESERVED_HEIGHT : FIND_BAR_RESERVED_HEIGHT;
 
   const painterRef = useRef(createFileFindPainter());
   const containerRef = useRef<HTMLElement | null>(null);
   const instanceRef = useRef<unknown>(null);
   const revealRef = useRef<{ match: FileFindMatch; passes: number } | null>(null);
   const revealFrameRef = useRef<number | null>(null);
-  const matchesRef = useRef<ReadonlyArray<FileFindMatch>>(matches);
-  matchesRef.current = matches;
-  const activeMatchIndexRef = useRef(activeMatchIndex);
-  activeMatchIndexRef.current = activeMatchIndex;
-  const reservedTopRef = useRef(FIND_BAR_RESERVED_HEIGHT);
-  reservedTopRef.current = replacing ? REPLACE_BAR_RESERVED_HEIGHT : FIND_BAR_RESERVED_HEIGHT;
 
-  const scrollContainer = useCallback(
-    () => containerRef.current?.closest<HTMLElement>(".file-preview-virtualizer") ?? null,
-    [],
-  );
+  const scrollContainer = () =>
+    containerRef.current?.closest<HTMLElement>(".file-preview-virtualizer") ?? null;
 
-  const renderedIndexRef = useRef(renderedIndex);
-  renderedIndexRef.current = renderedIndex;
-
-  const paint = useCallback(
+  const paint = useStableCallback(
     (nextMatches: ReadonlyArray<FileFindMatch>, nextActive: number | null) => {
       if (renderedIndex !== null) {
         painterRef.current.paint(
@@ -245,12 +237,13 @@ export function useFileFind(input: UseFileFindInput): FileFindController {
       if (container === null) return;
       painterRef.current.paint(createLineRangeResolver(container), nextMatches, nextActive);
     },
-    [renderedIndex],
   );
 
+  const repaint = useStableCallback(() => paint(matches, activeMatchIndex));
+
   /** The topmost line still on screen, so a fresh query starts where the reader is. */
-  const firstVisibleLine = useCallback((): number => {
-    const index = renderedIndexRef.current;
+  const firstVisibleLine = useStableCallback((): number => {
+    const index = renderedIndex;
     if (index !== null) {
       const root = renderedRootRef?.current ?? null;
       const scroller = root === null ? null : nearestScroller(root);
@@ -275,11 +268,11 @@ export function useFileFind(input: UseFileFindInput): FileFindController {
       return Number.isFinite(line) && line > 0 ? line : 1;
     }
     return 1;
-  }, [renderedRootRef, scrollContainer]);
+  });
 
   /** One pass at bringing the pending match on screen. True while more are needed. */
-  const revealPass = useCallback((): boolean => {
-    const index = renderedIndexRef.current;
+  const revealPass = useStableCallback((): boolean => {
+    const index = renderedIndex;
     if (index !== null) {
       // Nothing here is virtualized, so one pass always arrives.
       const pending = revealRef.current;
@@ -300,7 +293,7 @@ export function useFileFind(input: UseFileFindInput): FileFindController {
         scrollTop: scroller.scrollTop,
         scrollHeight: scroller.scrollHeight,
         viewportHeight: scroller.clientHeight,
-        reservedTop: reservedTopRef.current,
+        reservedTop,
         lineTop: scroller.scrollTop + rect.top - scrollRect.top,
         lineHeight: rect.height,
         measured: "rendered",
@@ -349,7 +342,7 @@ export function useFileFind(input: UseFileFindInput): FileFindController {
       scrollTop: scroller.scrollTop,
       scrollHeight: scroller.scrollHeight,
       viewportHeight: scroller.clientHeight,
-      reservedTop: reservedTopRef.current,
+      reservedTop,
       lineTop,
       lineHeight,
       measured,
@@ -364,19 +357,19 @@ export function useFileFind(input: UseFileFindInput): FileFindController {
     scroller.scrollTop = target;
     if (settled || pending.passes >= MAX_REVEAL_PASSES) revealRef.current = null;
     return revealRef.current !== null;
-  }, [renderedRootRef, scrollContainer]);
+  });
 
-  const scheduleReveal = useCallback(() => {
+  const scheduleReveal = useStableCallback(() => {
     const pass = () => {
       revealFrameRef.current = null;
       if (revealPass()) revealFrameRef.current = requestAnimationFrame(pass);
-      paint(matchesRef.current, activeMatchIndexRef.current);
+      repaint();
     };
     if (revealFrameRef.current !== null) return;
     revealFrameRef.current = requestAnimationFrame(pass);
-  }, [paint, revealPass]);
+  });
 
-  const onPostRender = useCallback<FileFindPostRender>(
+  const onPostRender = useStableCallback<Parameters<FileFindPostRender>, void>(
     (fileContainer, instance, phase) => {
       if (phase === "unmount") {
         painterRef.current.clear();
@@ -389,16 +382,23 @@ export function useFileFind(input: UseFileFindInput): FileFindController {
       containerRef.current = fileContainer;
       instanceRef.current = instance;
       if (revealPass()) scheduleReveal();
-      paint(matchesRef.current, activeMatchIndexRef.current);
+      repaint();
     },
-    [paint, revealPass, scheduleReveal],
   );
 
   // Matches and the active match also change without a render pass of their own.
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- paints the matches into the CSS Custom Highlight registry
   useEffect(() => {
     paint(matches, activeMatchIndex);
-  }, [activeMatchIndex, matches, paint]);
+  }, [
+    activeMatchIndex,
+    matches,
+    paint,
+    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- A rebuilt rendered index points at new text nodes even when its text is unchanged, so the highlights repaint against them.
+    renderedIndex,
+  ]);
 
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- scrolls the renderer's DOM to bring the active match on screen
   useEffect(() => {
     if (!isOpen || activeMatchIndex === null) return;
     const match = matches[activeMatchIndex];
@@ -410,12 +410,12 @@ export function useFileFind(input: UseFileFindInput): FileFindController {
   /**
    * Which match to land on once the list is rebuilt. Opening find, retyping the
    * query and switching files start from the reader's viewport; a replacement
-   * resumes past the text it wrote, so a replacement that still matches the
-   * query cannot be replaced over and over.
+   * resumes past the text it wrote, so it cannot be replaced over and over.
    */
   const pendingPickRef = useRef<{ kind: "viewport" } | { kind: "offset"; offset: number } | null>(
     null,
   );
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- a viewport pick measures the renderer's mounted DOM rows, which exist only after commit
   useEffect(() => {
     const pending = pendingPickRef.current;
     if (pending === null || matches.length === 0) return;
@@ -428,22 +428,29 @@ export function useFileFind(input: UseFileFindInput): FileFindController {
   }, [firstVisibleLine, matches]);
 
   const queryRef = useRef(query);
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- arms the post-commit viewport pick above; running after it, the pick applies to the next rebuilt list
   useEffect(() => {
     if (queryRef.current === query) return;
     queryRef.current = query;
     pendingPickRef.current = { kind: "viewport" };
   }, [query]);
 
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- arms the post-commit viewport pick for a newly opened document
   useEffect(() => {
     pendingPickRef.current = { kind: "viewport" };
-  }, [documentKey]);
+  }, [
+    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- A new document starts from the reader's viewport.
+    documentKey,
+  ]);
 
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- clears the CSS highlights and any pending scroll when find closes
   useEffect(() => {
     if (isOpen && enabled) return;
     revealRef.current = null;
     painterRef.current.clear();
   }, [enabled, isOpen]);
 
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- cancels the reveal frame and clears the CSS highlights on unmount
   useEffect(() => {
     const painter = painterRef.current;
     return () => {
@@ -452,106 +459,90 @@ export function useFileFind(input: UseFileFindInput): FileFindController {
     };
   }, []);
 
-  const open = useCallback(
-    (nextMode: FileFindMode) => {
-      if (!enabled) return;
-      const replace = nextMode === "replace" && allowReplace;
-      setIsOpen((wasOpen) => {
-        if (!wasOpen) pendingPickRef.current = { kind: "viewport" };
-        return true;
-      });
-      if (replace) setMode("replace");
-      setFocus((current) => ({
-        field: replace ? "replace" : "find",
-        requestId: current.requestId + 1,
-      }));
-    },
-    [allowReplace, enabled],
-  );
+  const open = useStableCallback((nextMode: FileFindMode) => {
+    if (!enabled) return;
+    const replace = nextMode === "replace" && allowReplace;
+    setIsOpen((wasOpen) => {
+      if (!wasOpen) pendingPickRef.current = { kind: "viewport" };
+      return true;
+    });
+    if (replace) setMode("replace");
+    setFocus((current) => ({
+      field: replace ? "replace" : "find",
+      requestId: current.requestId + 1,
+    }));
+  });
 
-  const close = useCallback(() => {
+  const close = useStableCallback(() => {
     setIsOpen(false);
     setMode("find");
     surfaceRef.current?.focus({ preventScroll: true });
-  }, [surfaceRef]);
+  });
 
-  const openRef = useRef(open);
-  openRef.current = open;
-  const closeRef = useRef(close);
-  closeRef.current = close;
-  const isOpenRef = useRef(isOpen);
-  isOpenRef.current = isOpen;
+  const handleKeyDown = useStableCallback((event: KeyboardEvent) => {
+    const root = surfaceRef.current;
+    if (root === null || event.isComposing || event.keyCode === 229) return;
+    // `document.activeElement` stops at the renderer's shadow host, which is
+    // inside the pane, so a caret in the editor still counts as the pane's.
+    const activeElement = document.activeElement;
+    if (!(activeElement instanceof Node) || !root.contains(activeElement)) return;
 
-  useEffect(() => {
-    if (!enabled) return;
-    const handler = (event: KeyboardEvent) => {
-      const root = surfaceRef.current;
-      if (root === null || event.isComposing || event.keyCode === 229) return;
-      // `document.activeElement` stops at the renderer's shadow host, which is
-      // inside the pane, so a caret in the editor still counts as the pane's.
-      const activeElement = document.activeElement;
-      if (!(activeElement instanceof Node) || !root.contains(activeElement)) return;
-
-      if (isOpenRef.current && event.key === "Escape") {
-        event.preventDefault();
-        event.stopPropagation();
-        closeRef.current();
-        return;
-      }
-
-      const command = resolveShortcutCommand(event, keybindings, {
-        context: { fileSurfaceFocus: true },
-      });
-      if (command !== "file.find" && command !== "file.replace") return;
+    if (isOpen && event.key === "Escape") {
       event.preventDefault();
       event.stopPropagation();
-      openRef.current(command === "file.replace" ? "replace" : "find");
-    };
-    window.addEventListener("keydown", handler, true);
-    return () => window.removeEventListener("keydown", handler, true);
-  }, [enabled, keybindings, surfaceRef]);
+      close();
+      return;
+    }
 
-  const step = useCallback(
-    (delta: number) => {
-      setActiveIndex((current) =>
-        stepFileFindIndex(
-          Math.min(current, Math.max(0, matches.length - 1)),
-          matches.length,
-          delta,
-        ),
-      );
-    },
-    [matches.length],
-  );
+    const command = resolveShortcutCommand(event, keybindings, {
+      context: { fileSurfaceFocus: true },
+    });
+    if (command !== "file.find" && command !== "file.replace") return;
+    event.preventDefault();
+    event.stopPropagation();
+    open(command === "file.replace" ? "replace" : "find");
+  });
 
-  const replaceMatches = useCallback(
-    (replaced: ReadonlyArray<FileFindMatch>): ReadonlyArray<FileFindReplaceEdit> => {
-      if (applyReplace === undefined || replaced.length === 0) return [];
-      const edits = replaced.map((match) => ({
-        line: match.line,
-        column: match.column,
-        length: match.end - match.start,
-        newText: fileFindReplacement(match, query, replaceQuery, options),
-      }));
-      applyReplace(edits);
-      return edits;
-    },
-    [applyReplace, options, query, replaceQuery],
-  );
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- holds the window keydown listener that owns the find chords while the surface has focus
+  useEffect(() => {
+    if (!enabled) return;
+    window.addEventListener("keydown", handleKeyDown, true);
+    return () => window.removeEventListener("keydown", handleKeyDown, true);
+  }, [enabled, handleKeyDown]);
 
-  const onReplace = useCallback(() => {
+  const step = (delta: number) => {
+    setActiveIndex((current) =>
+      stepFileFindIndex(Math.min(current, Math.max(0, matches.length - 1)), matches.length, delta),
+    );
+  };
+
+  const replaceMatches = (
+    replaced: ReadonlyArray<FileFindMatch>,
+  ): ReadonlyArray<FileFindReplaceEdit> => {
+    if (applyReplace === undefined || replaced.length === 0) return [];
+    const edits = replaced.map((match) => ({
+      line: match.line,
+      column: match.column,
+      length: match.end - match.start,
+      newText: fileFindReplacement(match, query, replaceQuery, options),
+    }));
+    applyReplace(edits);
+    return edits;
+  };
+
+  const onReplace = () => {
     if (activeMatchIndex === null) return;
     const match = matches[activeMatchIndex];
     if (match === undefined) return;
     const [edit] = replaceMatches([match]);
     if (edit === undefined) return;
     pendingPickRef.current = { kind: "offset", offset: match.start + edit.newText.length };
-  }, [activeMatchIndex, matches, replaceMatches]);
+  };
 
-  const onReplaceAll = useCallback(() => {
+  const onReplaceAll = () => {
     replaceMatches(matches);
     pendingPickRef.current = { kind: "viewport" };
-  }, [matches, replaceMatches]);
+  };
 
   return {
     isOpen,

@@ -1,14 +1,12 @@
 /**
- * Visual history: one dot per commit that touched a file or folder, placed in
- * time along x and in its author's row along y, sized by how many lines it
- * changed. This is the picture GitLens draws in its Visual File History.
- *
- * Authors are told apart by row, so the dots share one hue rather than
- * spending a colour on identity; the row label carries who. The list mode of
- * the same surface is the table view of this data.
+ * One dot per commit: time along x, author row along y, size by lines changed.
+ * Authors are told apart by row, so the dots share one hue.
  */
 import type { ScmTimelineEntry } from "@t3tools/contracts";
-import { useCallback, useMemo, useState } from "react";
+import { T, useGT } from "gt-react";
+import { useState } from "react";
+
+import { observeResize } from "~/lib/observeResize";
 
 import { formatScmAbsoluteTime } from "./sourceControlPanel.logic";
 
@@ -108,25 +106,26 @@ export function VisualHistoryChart(props: {
   readonly entries: readonly ScmTimelineEntry[];
   readonly onSelect: (entry: ScmTimelineEntry) => void;
 }) {
-  const layout = useMemo(() => layoutVisualHistory(props.entries), [props.entries]);
+  const gt = useGT();
+  const layout = layoutVisualHistory(props.entries);
   const [width, setWidth] = useState(480);
   const [active, setActive] = useState<VisualHistoryPoint | null>(null);
   const hasPoints = layout.points.length > 0;
 
-  // Track the container so the plot fills the panel as it is resized. The
-  // callback is stable, so the observer attaches once per mounted container
-  // and React runs the returned cleanup when it goes away.
-  const measure = useCallback((node: HTMLDivElement | null) => {
+  // A stable callback ref, so the observer attaches once per mounted container.
+  const measure = (node: HTMLDivElement | null) => {
     if (!node) return;
-    const observer = new ResizeObserver(([entry]) => {
+    return observeResize(node, ([entry]) => {
       if (entry) setWidth(Math.max(240, Math.floor(entry.contentRect.width)));
     });
-    observer.observe(node);
-    return () => observer.disconnect();
-  }, []);
+  };
 
   if (!hasPoints) {
-    return <p className="px-3 py-3 text-muted-foreground text-xs">No commits to chart yet.</p>;
+    return (
+      <p className="px-3 py-3 text-muted-foreground text-xs">
+        <T>No commits to chart yet.</T>
+      </p>
+    );
   }
 
   const plotLeft = LABEL_WIDTH + PLOT_PADDING_X;
@@ -150,7 +149,10 @@ export function VisualHistoryChart(props: {
     <div ref={measure} className="relative min-w-0 px-2 pt-2 pb-1">
       <svg
         role="img"
-        aria-label={`Visual history: ${layout.points.length} commits by ${layout.rows.length} ${layout.rows.length === 1 ? "author" : "authors"}`}
+        aria-label={gt(
+          "Visual history: {commits} commits by {authors, plural, one {{authors} author} other {{authors} authors}}",
+          { commits: layout.points.length, authors: layout.rows.length },
+        )}
         width={width}
         height={height}
         className="block max-w-full"
@@ -171,7 +173,7 @@ export function VisualHistoryChart(props: {
               y={yOf(row)}
               textAnchor="end"
               dominantBaseline="central"
-              className="fill-muted-foreground text-[11px]"
+              className="fill-muted-foreground text-2xs"
             >
               {author.length > 14 ? `${author.slice(0, 13)}…` : author}
             </text>
@@ -183,7 +185,7 @@ export function VisualHistoryChart(props: {
             x={xOf(time)}
             y={layout.rows.length * ROW_HEIGHT + AXIS_HEIGHT - 6}
             textAnchor={index === 0 ? "start" : index === ticks.length - 1 ? "end" : "middle"}
-            className="fill-muted-foreground text-[10px] tabular-nums"
+            className="fill-muted-foreground text-3xs tabular-nums"
           >
             {tickLabel(time, span, index === 0)}
           </text>
@@ -224,8 +226,8 @@ export function VisualHistoryChart(props: {
           );
         })}
       </svg>
-      <p className="px-1 pt-1 text-[10px] text-muted-foreground">
-        Dot size shows lines changed. Select a dot to see what that commit changed.
+      <p className="px-1 pt-1 text-3xs text-muted-foreground">
+        <T>Dot size shows lines changed. Select a dot to see what that commit changed.</T>
       </p>
       {active ? (
         <div
@@ -242,12 +244,12 @@ export function VisualHistoryChart(props: {
             <span className="text-destructive-foreground">−{active.entry.deletions}</span>
           </div>
           <div className="truncate text-foreground/90">
-            {active.entry.subject || "(no message)"}
+            {active.entry.subject || gt("(no message)")}
           </div>
           <div className="text-muted-foreground">
             {active.entry.authorName} · {formatScmAbsoluteTime(active.entry.authorDate)}
           </div>
-          <div className="font-mono text-[10px] text-muted-foreground">{active.entry.shortSha}</div>
+          <div className="font-mono text-3xs text-muted-foreground">{active.entry.shortSha}</div>
         </div>
       ) : null}
     </div>

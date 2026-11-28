@@ -5,6 +5,9 @@
  * promises can be tested directly.
  */
 import type { ScmCommit, ScmFileEntry } from "@t3tools/contracts";
+import { msg } from "gt-react";
+
+import { m, type MessageResolver } from "~/i18n/messages";
 
 /** The single letter VS Code puts at the right of a changed-file row. */
 export function statusLetter(entry: Pick<ScmFileEntry, "index" | "worktree">): string {
@@ -53,30 +56,31 @@ export function statusToneClassName(entry: Pick<ScmFileEntry, "index" | "worktre
 
 export function statusTitle(
   entry: Pick<ScmFileEntry, "index" | "worktree" | "conflicted">,
+  resolve: MessageResolver = m,
 ): string {
-  if (entry.conflicted) return "Conflicted";
+  if (entry.conflicted) return resolve(msg("Conflicted", { $context: "git file status" }));
   const state = entry.worktree === "unmodified" ? entry.index : entry.worktree;
   switch (state) {
     case "modified":
-      return "Modified";
+      return resolve(msg("Modified", { $context: "git file status" }));
     case "added":
-      return "Added";
+      return resolve(msg("Added", { $context: "git file status" }));
     case "deleted":
-      return "Deleted";
+      return resolve(msg("Deleted", { $context: "git file status" }));
     case "renamed":
-      return "Renamed";
+      return resolve(msg("Renamed", { $context: "git file status" }));
     case "copied":
-      return "Copied";
+      return resolve(msg("Copied", { $context: "git file status" }));
     case "untracked":
-      return "Untracked";
+      return resolve(msg("Untracked", { $context: "git file status" }));
     case "ignored":
-      return "Ignored";
+      return resolve(msg("Ignored", { $context: "git file status" }));
     case "type-changed":
-      return "Type changed";
+      return resolve(msg("Type changed", { $context: "git file status" }));
     case "conflicted":
-      return "Conflicted";
+      return resolve(msg("Conflicted", { $context: "git file status" }));
     case "unmodified":
-      return "Unchanged";
+      return resolve(msg("Unchanged", { $context: "git file status" }));
   }
 }
 
@@ -222,15 +226,9 @@ export function buildTreeRows(
 }
 
 /**
- * Assign each commit a lane and record the edges into the next row, which is
- * what the graph gutter draws.
- *
- * The algorithm is the one a linear-first history wants: a row takes the
- * leftmost lane already waiting for its sha, or a new lane when nothing is;
- * its first parent inherits that lane, and further parents (a merge) open
- * lanes to the right. A history with no merges therefore collapses to a single
- * lane, which is exactly what a repository without pull requests should look
- * like.
+ * Assign each commit a lane and record the edges into the next row. A row takes
+ * the leftmost lane waiting for its sha (or a new one); its first parent
+ * inherits that lane and merge parents open lanes to the right.
  */
 export interface GraphRow {
   readonly sha: string;
@@ -337,53 +335,66 @@ export function formatScmAbsoluteTime(isoDate: string): string {
 }
 
 /** What the commit button says, given what is staged and which mode is chosen. */
-export function commitButtonLabel(input: {
-  readonly stagedCount: number;
-  readonly changesCount: number;
-  readonly amend: boolean;
-}): string {
-  // VS Code keeps the button reading "Commit" whether or not anything is
-  // staged, and stages everything itself when nothing is. The tooltip carries
-  // the difference, so the button does not change width as files are staged.
-  return input.amend ? "Commit (Amend)" : "Commit";
+export function commitButtonLabel(
+  input: {
+    readonly stagedCount: number;
+    readonly changesCount: number;
+    readonly amend: boolean;
+  },
+  resolve: MessageResolver = m,
+): string {
+  // Like VS Code, the label ignores staging so the button keeps its width; the tooltip explains.
+  return input.amend
+    ? resolve(msg("Commit (Amend)"))
+    : resolve(msg("Commit", { $context: "verb, git commit button" }));
 }
 
 /**
  * Why the commit button is disabled, or null when it is not. VS Code keeps the
  * button live and explains the refusal, which is friendlier than a dead control.
  */
-export function commitDisabledReason(input: {
-  readonly message: string;
-  readonly stagedCount: number;
-  readonly changesCount: number;
-  readonly mergeCount: number;
-  readonly amend: boolean;
-  readonly busy: boolean;
-}): string | null {
-  if (input.busy) return "A git operation is already running.";
-  if (input.mergeCount > 0) return "Resolve the merge conflicts before committing.";
-  if (input.message.trim().length === 0 && !input.amend) return "Enter a commit message.";
+export function commitDisabledReason(
+  input: {
+    readonly message: string;
+    readonly stagedCount: number;
+    readonly changesCount: number;
+    readonly mergeCount: number;
+    readonly amend: boolean;
+    readonly busy: boolean;
+  },
+  resolve: MessageResolver = m,
+): string | null {
+  if (input.busy) return resolve(msg("A git operation is already running."));
+  if (input.mergeCount > 0) return resolve(msg("Resolve the merge conflicts before committing."));
+  if (input.message.trim().length === 0 && !input.amend) {
+    return resolve(msg("Enter a commit message."));
+  }
   if (!input.amend && input.stagedCount === 0 && input.changesCount === 0) {
-    return "There are no changes to commit.";
+    return resolve(msg("There are no changes to commit."));
   }
   return null;
 }
 
 /** Ahead/behind summary for the sync button's tooltip and its badge. */
-export function syncLabel(input: {
-  readonly ahead: number;
-  readonly behind: number;
-  readonly upstream: string | null;
-  readonly branch: string | null;
-}): string {
-  if (!input.upstream) {
-    return input.branch ? `Publish Branch "${input.branch}"` : "Publish Branch";
+export function syncLabel(
+  input: {
+    readonly ahead: number;
+    readonly behind: number;
+    readonly upstream: string | null;
+    readonly branch: string | null;
+  },
+  resolve: MessageResolver = m,
+): string {
+  const { ahead, behind, upstream, branch } = input;
+  if (!upstream) {
+    return branch
+      ? resolve(msg('Publish Branch "{branch}"', { branch }))
+      : resolve(msg("Publish Branch"));
   }
-  if (input.ahead === 0 && input.behind === 0) return `Up to date with ${input.upstream}`;
-  const parts: string[] = [];
-  if (input.behind > 0) parts.push(`${input.behind} to pull`);
-  if (input.ahead > 0) parts.push(`${input.ahead} to push`);
-  return `Sync Changes — ${parts.join(", ")}`;
+  if (ahead === 0 && behind === 0) return resolve(msg("Up to date with {upstream}", { upstream }));
+  if (ahead === 0) return resolve(msg("Sync Changes: {behind} to pull", { behind }));
+  if (behind === 0) return resolve(msg("Sync Changes: {ahead} to push", { ahead }));
+  return resolve(msg("Sync Changes: {behind} to pull, {ahead} to push", { behind, ahead }));
 }
 
 /**
@@ -510,11 +521,9 @@ function normalizeHostPath(value: string): string {
 }
 
 /**
- * Translate a repository-relative path into the project's own terms. Git
- * reports paths from the repository root, but the Files surface and "Copy
- * Relative Path" speak relative to the project directory, which can sit below
- * that root. A file outside the project has no relative path there and is
- * named absolutely instead.
+ * Translate a repository-relative path into project-relative terms, since the
+ * project directory can sit below the repository root. A file outside the
+ * project has no relative path and is named absolutely instead.
  */
 export function workspacePathFor(
   repoPath: string,
@@ -538,15 +547,10 @@ export function workspacePathFor(
 }
 
 /**
- * Positions of the first row of each run of changed lines in one rendered
- * file, for the diff toolbar's previous/next controls.
- *
- * `rawIndices` are the diff renderer's `data-line-index` attributes for that
- * file's changed rows. Each is `"<unified>,<split>"`, and only the column
- * belonging to the layout on screen counts a rendered row. Split view emits
- * the deletion column and then the addition column, so DOM order walks the
- * file twice; sorting on that column puts the rows back in reading order and
- * collapses the two halves of one row onto a single index.
+ * First row of each run of changed lines, from `data-line-index` values
+ * (`"<unified>,<split>"`). Only the on-screen layout's column counts. Split view
+ * walks the file twice in DOM order, so sorting on that column restores reading
+ * order and collapses a row's two halves onto one index.
  */
 export function changeBlockAnchors(
   rawIndices: ReadonlyArray<string>,

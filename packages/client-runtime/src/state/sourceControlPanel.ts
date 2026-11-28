@@ -1,11 +1,5 @@
-/**
- * Atoms backing the Source Control surface.
- *
- * Reads are query atoms so several accordions can ask for the same cwd without
- * duplicating a request; writes are commands serialized per repository, because
- * two staging operations racing on one index is how a working tree gets into a
- * state the user did not ask for.
- */
+// Writes are serialized per repository: two staging operations racing on one
+// index leave the working tree in a state the user did not ask for.
 import { WS_METHODS } from "@t3tools/contracts";
 import { Atom } from "effect/reactivity";
 

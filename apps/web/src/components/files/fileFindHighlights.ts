@@ -1,14 +1,8 @@
 import type { FileFindMatch } from "./fileFind";
 
-/**
- * Find matches are painted with the CSS Custom Highlight API over whichever
- * rows the renderer currently has mounted, so highlighting never touches the
- * rendered DOM, its caches, or the editor's own selection. The `::highlight()`
- * rules ride along in the surface's `unsafeCSS`, because a highlight rule only
- * styles text inside its own tree — and for the same reason they are installed
- * in the document as well, since a rendered document is painted in the light
- * DOM rather than the renderer's shadow root.
- */
+// Painted with the CSS Custom Highlight API so the renderer's DOM and the editor
+// selection stay untouched. A `::highlight()` rule only styles its own tree, so the
+// rules go in the surface's `unsafeCSS` and in the document (rendered docs are light DOM).
 const FILE_FIND_MATCH_HIGHLIGHT = "t3-file-find";
 const FILE_FIND_ACTIVE_HIGHLIGHT = "t3-file-find-active";
 

@@ -1,11 +1,6 @@
 /**
- * The diff, with its working tree side open for typing.
- *
- * Only a diff that ends at the working tree can be edited, because that is the
- * only side backed by a file on disk; anything ending at the index or at a
- * commit renders read-only. Edits are held until they are saved, so the
- * header's save and clear controls, not the keystrokes, decide what reaches
- * the file.
+ * The diff with its working tree side open for typing. Only the working tree is
+ * backed by a file on disk. Edits are held until the header's save control writes them.
  */
 import { Editor } from "@pierre/diffs/edit";
 import type { EditorFactory, EditorOptions } from "@pierre/diffs/edit";
@@ -13,7 +8,7 @@ import { EditProvider, FileDiff as PierreFileDiff } from "@pierre/diffs/react";
 import type { FileDiffEditChangeHandler } from "@pierre/diffs/react";
 import type { FileDiffContentsLoader, FileDiffMetadata, FileDiffOptions } from "@pierre/diffs";
 import type { EnvironmentId } from "@t3tools/contracts";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { resolveFileDiffPath } from "~/lib/diffRendering";
 import { projectEnvironment } from "~/state/projects";
@@ -62,65 +57,51 @@ export function ScmEditableDiff({
   onSession,
   onSavingChange,
 }: ScmEditableDiffProps) {
-  // Everything the renderer opens against is taken once, on mount. Saving
-  // re-reads the diff, and handing Pierre fresh hunks or text mid-session
-  // tears that session down and drops the caret. The caller remounts this with
-  // a new key when a genuinely different document should be opened, which is
-  // also how clearing restores the text below.
+  // Taken once on mount: fresh hunks or text mid-session tear Pierre's session
+  // down and drop the caret. The caller remounts with a new key for a new document.
   const [opened] = useState(() => ({
     files,
     oldFile: { name: target.relativePath, contents: target.oldContents },
     newFile: {
       name: target.relativePath,
       contents: target.newContents,
-      // The cacheKey identifies the document Pierre keeps across renders, and
-      // it carries the session count because a key reused after a remount
-      // hands the previous document back. Discarding depends on that not
-      // happening: it reopens the file and would otherwise restore the very
-      // edits it was asked to throw away.
+      // Carries the session count: a key reused after a remount hands the
+      // previous document back, so discarding would restore the dropped edits.
       cacheKey: `scm-edit:${target.environmentId}:${target.cwd}:${target.relativePath}:${(sessionCount += 1)}`,
     },
   }));
 
   const [dirty, setDirty] = useState(false);
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- reports dirty transitions to the panel header that owns save/discard
   useEffect(() => {
     onDirtyChange(dirty);
   }, [dirty, onDirtyChange]);
 
-  // The text the editor is holding is kept beside it. Only saving reads that
-  // text, so it stays off React state: re-rendering the panel on every
-  // keystroke would repaint the whole diff.
-  //
-  // `saved` is what the file last held, and moves forward on every write, so
-  // saving can settle the dirty flag without rebuilding the editor and taking
-  // the caret with it. `editor` is filled in when the session attaches, which
-  // is the only handle reverting has on the live document.
-  const [session] = useState(() => ({
+  // Kept off React state: re-rendering on every keystroke would repaint the
+  // whole diff. `saved` is what the file last held; `editor` is the live
+  // document handle reverting needs, filled in when the session attaches.
+  const sessionRef = useRef({
     buffer: { contents: opened.newFile.contents, saved: opened.newFile.contents },
     editor: null as Editor<"file-diff", undefined, undefined> | null,
-  }));
+  });
 
-  const editorOptions = useMemo<EditorOptions<"file-diff", undefined, undefined>>(
-    () => ({
-      onAttach: (editor) => {
-        session.editor = editor;
-      },
-    }),
-    [session],
-  );
-
-  const onEditChange = useCallback<FileDiffEditChangeHandler<undefined, undefined>>(
-    (event) => {
-      session.buffer.contents = event.file.contents;
-      setDirty(event.file.contents !== session.buffer.saved);
+  const editorOptions: EditorOptions<"file-diff", undefined, undefined> = {
+    onAttach: (editor) => {
+      sessionRef.current.editor = editor;
     },
-    [session],
-  );
+  };
+
+  const onEditChange: FileDiffEditChangeHandler<undefined, undefined> = (event) => {
+    const session = sessionRef.current;
+    session.buffer.contents = event.file.contents;
+    setDirty(event.file.contents !== session.buffer.saved);
+  };
 
   const writeFile = useAtomCommand(projectEnvironment.writeFile);
   const { environmentId, cwd, relativePath } = target;
   const save = async () => {
     onSavingChange(true);
+    const session = sessionRef.current;
     const written = session.buffer.contents;
     try {
       const result = await writeFile({
@@ -137,11 +118,10 @@ export function ScmEditableDiff({
     }
   };
 
-  // Reverting goes through the editor rather than by rebuilding it: the
-  // renderer hands a recycled instance its previous document back, so a
-  // remount would restore the very edits being thrown away. Replacing the
-  // whole range also leaves the change on the undo timeline.
-  const revert = useCallback(() => {
+  // Revert through the editor, not a remount: a recycled instance hands back the
+  // edits being discarded. Replacing the whole range also keeps it undoable.
+  const revert = () => {
+    const session = sessionRef.current;
     const editor = session.editor;
     if (!editor) return;
     const current = editor.getText();
@@ -157,22 +137,20 @@ export function ScmEditableDiff({
         newText: target,
       },
     ]);
-  }, [session]);
+  };
 
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- registers this editor's save/revert handle with the panel header until unmount
   useEffect(() => {
     onSession({ save, revert });
     return () => onSession(null);
   }, [onSession, revert, save]);
 
   // Editing needs both whole files, not just the hunks the patch carries.
-  const loadDiffFiles = useMemo<FileDiffContentsLoader>(
-    () => async () => ({ oldFile: opened.oldFile, newFile: opened.newFile }),
-    [opened],
-  );
-  const editableOptions = useMemo<FileDiffOptions<undefined, undefined>>(
-    () => ({ ...options, loadDiffFiles }),
-    [options, loadDiffFiles],
-  );
+  const loadDiffFiles: FileDiffContentsLoader = async () => ({
+    oldFile: opened.oldFile,
+    newFile: opened.newFile,
+  });
+  const editableOptions: FileDiffOptions<undefined, undefined> = { ...options, loadDiffFiles };
 
   return (
     <EditProvider createEditor={createScmEditor}>
@@ -182,9 +160,7 @@ export function ScmEditableDiff({
           fileDiff={fileDiff}
           options={editableOptions}
           editorOptions={editorOptions}
-          // Retains this draft and its undo history. The key carries the
-          // session count, so a remount opens a fresh one and discarding does
-          // not hand back the edits it was asked to throw away.
+          // Retains this draft and its undo history; a remount gets a fresh key.
           editStateKey={opened.newFile.cacheKey}
           edit
           onEditChange={onEditChange}
