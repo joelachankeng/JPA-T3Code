@@ -3244,7 +3244,10 @@ function collectUnpackedAsarFiles(
   return output;
 }
 
-const countPayloadFiles = Effect.fn("desktopArtifact.countPayloadFiles")(function* (root: string) {
+const countPayloadFiles = Effect.fn("desktopArtifact.countPayloadFiles")(function* (
+  root: string,
+  skippedDirectories: ReadonlyArray<string> = [],
+) {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const pendingDirectories = [root];
@@ -3256,6 +3259,7 @@ const countPayloadFiles = Effect.fn("desktopArtifact.countPayloadFiles")(functio
     const entries = yield* fs.readDirectory(directory);
     for (const entry of entries) {
       const entryPath = path.join(directory, entry);
+      if (skippedDirectories.includes(entryPath)) continue;
       const stat = yield* fs.stat(entryPath);
       if (stat.type === "Directory") {
         pendingDirectories.push(entryPath);
@@ -3575,7 +3579,11 @@ export const validateWindowsPackagedPayload = Effect.fn(
     }
   }
 
-  const fileCount = yield* countPayloadFiles(packagedAppDir);
+  // A Windows host also writes the server compile cache, one file per module; the budget
+  // assumes upstream's cross-built payload, which has none.
+  const fileCount = yield* countPayloadFiles(packagedAppDir, [
+    path.join(packagedAppDir, "resources", "server-compile-cache"),
+  ]);
   if (fileCount > fileLimit) {
     return yield* new WindowsPackagedPayloadValidationError({
       reason: "file-limit-exceeded",

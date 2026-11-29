@@ -54,6 +54,7 @@ After a merge, grep for each one and confirm it is still there.
 | `wordWrapOverrideAtom` in place of the `wordWrapOverride` `useState`                                              | `apps/web/src/components/files/FilePreviewPanel.tsx`                                         | Line wrap resets to the default on every thread switch                                                           |
 | `&& !isInSaveShortcutOwner(event.target)` in the `composer.stash` registration's `when`                           | `apps/web/src/components/chat/useComposerStash.ts`                                           | `Ctrl`/`Cmd`+`S` in the source control diff also stashes the composer prompt                                     |
 | `isSoftwareKeyboardOpen \|\| !hasFinePointer` passed to `composerCommandKeyHandler`                               | `apps/web/src/components/chat/ChatComposer.tsx`                                              | Enter sends the prompt on iPhone Safari after the first keyboard session                                         |
+| `resources/server-compile-cache` skipped by `countPayloadFiles` in `validateWindowsPackagedPayload`               | `scripts/build-desktop-artifact.ts`                                                          | The Windows installer build fails: "payload contains 105 files; expected at most 80"                             |
 
 **Why the server has a separate scm RPC group:** one group holding every method exceeds
 TypeScript's type instantiation depth limit. Upstream has its own split (`SplitWsRpcGroup`
@@ -368,6 +369,25 @@ remotes 404. See [version-bump-fork.md](../operations/version-bump-fork.md).
 
 - [ ] `resolveDesktopSshCliRunner` still reads `CLI_RELEASE_BASE_URL_ENV` and passes
       `releaseBaseUrl` to `buildRemoteT3RunnerScript` (its test covers this).
+
+## Native Windows installer builds keep the server compile cache
+
+**What it does:** the fork builds its Windows installer on Windows, where packaging also
+writes the server compile cache (`resources/server-compile-cache`, one file per server
+module) for a faster cold start. Upstream cross-builds Windows on Linux, which skips the
+cache, and its 80-file payload budget assumes that. The fork leaves the cache out of the
+count.
+
+**References:** `countPayloadFiles` and `validateWindowsPackagedPayload` in
+`scripts/build-desktop-artifact.ts`; the file-count budget test in
+`scripts/build-desktop-artifact.test.ts`; the cache itself comes from
+`scripts/prepare-server-compile-cache.cjs`.
+
+**Verify**
+
+- [ ] The installer build in [version-bump-fork.md](../operations/version-bump-fork.md)
+      passes payload validation, and the installed app has
+      `resources/server-compile-cache`.
 
 ## Release and dependency pins
 
