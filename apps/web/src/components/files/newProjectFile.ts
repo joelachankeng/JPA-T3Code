@@ -1,4 +1,4 @@
-import { PROJECT_WRITE_FILE_PATH_MAX_LENGTH, type ProjectEntry } from "@t3tools/contracts";
+import { PROJECT_FILE_PATH_MAX_LENGTH, type ProjectEntry } from "@t3tools/contracts";
 import { isWindowsAbsolutePath } from "@t3tools/shared/path";
 import { msg } from "gt-react";
 
@@ -44,7 +44,7 @@ export function resolveNewProjectFilePath(
     return { error: resolve(msg("Enter a path inside the project.")) };
   }
   const relativePath = segments.join("/");
-  if (relativePath.length > PROJECT_WRITE_FILE_PATH_MAX_LENGTH) {
+  if (relativePath.length > PROJECT_FILE_PATH_MAX_LENGTH) {
     return { error: resolve(msg("That path is too long.")) };
   }
   return { relativePath };

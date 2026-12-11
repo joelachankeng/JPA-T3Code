@@ -25,11 +25,7 @@ import { useStableCallback } from "~/hooks/useStableCallback";
 import { useTheme } from "~/hooks/useTheme";
 import { useMediaQuery } from "~/hooks/useMediaQuery";
 import { useWorkspaceMutationRefresh } from "~/hooks/useWorkspaceMutationRefresh";
-import {
-  resolveFileContextMenuAbsolutePath,
-  useFileContextMenu,
-  type FileContextMenuAction,
-} from "~/fileContextMenu";
+import { useFileContextMenu, type FileContextMenuAction } from "~/fileContextMenu";
 import { readLocalApi } from "~/localApi";
 import { T3_PIERRE_ICONS } from "~/pierre-icons";
 import {
@@ -64,6 +60,7 @@ import { usePendingFileSaves } from "./usePendingFileSaves";
 import { useDirectoryEntries } from "./useDirectoryEntries";
 import { useFileDownload } from "./useFileDownload";
 import { useProjectPathSearch } from "~/state/queries";
+import type { FileTabMode } from "~/rightPanelStore";
 import { isMacPlatform } from "~/lib/utils";
 import { type PreviewAction, subscribePreviewAction } from "../preview/previewActionBus";
 import { SharedTooltipTrigger } from "~/components/ui/shared-tooltip";
@@ -74,7 +71,7 @@ interface FileBrowserPanelProps {
   projectName: string;
   selectedPath: string | null;
   selectedPathRevealId: number;
-  onOpenFile: (relativePath: string) => void;
+  onOpenFile: (relativePath: string, tabMode?: FileTabMode) => void;
   /** Opens the file's commit history as its own surface, as VS Code's Open Timeline does. */
   onOpenTimeline?: (relativePath: string) => void;
   onPathRenamed?: (fromPath: string, toPath: string) => void;
@@ -103,11 +100,11 @@ function NewFileButton(props: { onPress: () => void }) {
           type="button"
           variant="ghost"
           size="icon-xs"
-          aria-label={gt("New file")}
+          aria-label={gt`New file`}
           onClick={props.onPress}
         />
       }
-      label={gt("New file")}
+      label={gt`New file`}
     >
       <FilePlusIcon className="size-3.5" />
     </SharedTooltipTrigger>
@@ -123,11 +120,11 @@ function RefreshFilesButton(props: { isPending: boolean; onRefresh: () => void }
           type="button"
           variant="ghost"
           size="icon-xs"
-          aria-label={gt("Refresh workspace files")}
+          aria-label={gt`Refresh workspace files`}
           onClick={props.onRefresh}
         />
       }
-      label={props.isPending ? gt("Refreshing…") : gt("Refresh files")}
+      label={props.isPending ? gt`Refreshing…` : gt`Refresh files`}
     >
       <RefreshIcon refreshing={props.isPending} />
     </SharedTooltipTrigger>
@@ -157,7 +154,7 @@ function FileSearchField({
         size="sm"
         value={props.value}
         aria-label={props.ariaLabel}
-        placeholder={gt("Search files")}
+        placeholder={gt`Search files`}
         data-workspace-focus-default
         spellCheck={false}
         onChange={(event) => props.onValueChange(event.target.value)}
@@ -248,9 +245,10 @@ export default function FileBrowserPanel({
     loadingDirectories,
   } = useDirectoryEntries(environmentId, cwd);
   const [query, setQuery] = useState("");
+  const rebuildingTreeRef = useRef(false);
   const [expandAll, setExpandAll] = useState(false);
   const pathSearch = useProjectPathSearch(
-    { environmentId, cwd: hostFolder ? null : cwd, query: query.slice(0, 256) },
+    { environmentId, cwd: hostFolder ? null : cwd, query: query.trim().slice(0, 256) },
     200,
     undefined,
     messages,
@@ -303,9 +301,7 @@ export default function FileBrowserPanel({
         isDirectory: item.kind === "directory",
       };
       const fileMenuItems = fileContextMenu.buildItems(fileTarget);
-      // The absolute path is the environment host's, separators included; it is
-      // unavailable when the entry cannot be resolved against the workspace root.
-      const absolutePath = resolveFileContextMenuAbsolutePath(fileTarget);
+      const absolutePath = joinHostPath(cwd, relativePath);
       const canOpenPreview =
         onOpenFilePreview !== undefined &&
         entryKindsRef.current.get(relativePath) === "file" &&
@@ -315,30 +311,30 @@ export default function FileBrowserPanel({
       void settlePromise(async () => {
         const clicked = await api.contextMenu.show(
           [
-            ...(canOpenPreview ? [{ id: "open-preview", label: gt("Open preview") }] : []),
+            ...(canOpenPreview ? [{ id: "open-preview", label: gt`Open preview` }] : []),
             ...fileMenuItems,
             ...(downloadFile && item.kind !== "directory"
-              ? [{ id: "download", label: gt("Download", { $context: "verb, saves a file" }) }]
+              ? [{ id: "download", label: gt({ context: "verb, saves a file" })`Download` }]
               : []),
-            ...(absolutePath === null ? [] : [{ id: "copy-path", label: gt("Copy path") }]),
-            { id: "copy-relative-path", label: gt("Copy relative path") },
-            { id: "copy-mention", label: gt("Copy mention") },
-            { id: "add-to-chat", label: gt("Add to chat") },
+            { id: "copy-path", label: gt`Copy path` },
+            { id: "copy-relative-path", label: gt`Copy relative path` },
+            { id: "copy-mention", label: gt`Copy mention` },
+            { id: "add-to-chat", label: gt`Add to chat` },
             // Writes land inside the workspace only, so a host folder offers neither.
             ...(hostFolder
               ? []
               : [
                   ...(isDirectory
-                    ? [{ id: "new-file" as const, label: gt("New file…"), separatorBefore: true }]
+                    ? [{ id: "new-file" as const, label: gt`New file…`, separatorBefore: true }]
                     : []),
                   {
                     id: "rename" as const,
-                    label: gt("Rename…"),
+                    label: gt`Rename…`,
                     separatorBefore: !isDirectory,
                   },
                   {
                     id: "delete" as const,
-                    label: gt("Delete…"),
+                    label: gt`Delete…`,
                     icon: "trash" as const,
                     destructive: true,
                   },
@@ -350,7 +346,7 @@ export default function FileBrowserPanel({
               : [
                   {
                     id: "open-timeline" as const,
-                    label: gt("Open Timeline"),
+                    label: gt`Open Timeline`,
                     icon: "clock" as const,
                     separatorBefore: true,
                   },
@@ -389,14 +385,14 @@ export default function FileBrowserPanel({
         }
         const copied =
           clicked === "copy-mention"
-            ? { value: mention, description: relativePath, title: gt("Mention copied") }
-            : clicked === "copy-path" && absolutePath !== null
-              ? { value: absolutePath, description: absolutePath, title: gt("Path copied") }
+            ? { value: mention, description: relativePath, title: gt`Mention copied` }
+            : clicked === "copy-path"
+              ? { value: absolutePath, description: absolutePath, title: gt`Path copied` }
               : clicked === "copy-relative-path"
                 ? {
                     value: relativePath,
                     description: relativePath,
-                    title: gt("Relative path copied"),
+                    title: gt`Relative path copied`,
                   }
                 : null;
         if (copied !== null) {
@@ -410,8 +406,8 @@ export default function FileBrowserPanel({
           } catch (error) {
             toastManager.add({
               type: "error",
-              title: gt("Failed to copy"),
-              description: thrownErrorMessage(error, m) ?? gt("An error occurred."),
+              title: gt`Failed to copy`,
+              description: thrownErrorMessage(error, m) ?? gt`An error occurred.`,
             });
           }
           return;
@@ -425,8 +421,8 @@ export default function FileBrowserPanel({
           if (!composer) {
             toastManager.add({
               type: "error",
-              title: gt("Unable to add to chat"),
-              description: gt("Open a chat for this project and try again."),
+              title: gt`Unable to add to chat`,
+              description: gt`Open a chat for this project and try again.`,
             });
             return;
           }
@@ -434,8 +430,8 @@ export default function FileBrowserPanel({
           if (!inserted) {
             toastManager.add({
               type: "error",
-              title: gt("Unable to add to chat"),
-              description: gt("The chat isn't ready to accept input right now."),
+              title: gt`Unable to add to chat`,
+              description: gt`The chat isn't ready to accept input right now.`,
             });
           }
         }
@@ -480,7 +476,7 @@ export default function FileBrowserPanel({
       const selectedPath = selectedPaths.at(-1)?.replace(/\/$/, "");
       if (selectedPath && entryKindsRef.current.get(selectedPath) === "file") {
         treeSelectionPathRef.current = selectedPath;
-        onOpenFile(panelPath(selectedPath));
+        onOpenFile(panelPath(selectedPath), "preview");
       }
     },
     paths: [],
@@ -490,11 +486,14 @@ export default function FileBrowserPanel({
       // Pierre calls this for the rows it renders, which is the only sign of what is on screen.
       revalidateDirectory(open ? path : path.slice(0, Math.max(0, path.lastIndexOf("/"))));
       return open && loadingDirectoriesRef.current.has(path)
-        ? { icon: "t3-tree-icon-loading", title: gt("Loading…") }
+        ? { icon: "t3-tree-icon-loading", title: gt`Loading…` }
         : null;
     },
     search: false,
-    onSearchChange: (value) => setQuery(value ?? ""),
+    // Pierre reports a trimmed, lowercased query; only its close (Escape in the tree) changes the field.
+    onSearchChange: (value) => {
+      if (value === null && !rebuildingTreeRef.current) setQuery("");
+    },
     unsafeCSS: PIERRE_TREE_UNSAFE_CSS,
   });
   const coarsePointerRef = useRef(coarsePointer);
@@ -641,12 +640,9 @@ export default function FileBrowserPanel({
     followedRevealRef.current = null;
   };
   const handleSearchValueChange = (value: string) => {
+    if (value.trim().length === 0) search.close();
+    else search.setValue(value);
     setQuery(value);
-    if (value.trim().length === 0) {
-      search.close();
-      return;
-    }
-    search.setValue(value);
   };
   const refreshDirectories = () => {
     refresh();
@@ -677,9 +673,7 @@ export default function FileBrowserPanel({
   };
   const renamePath = async (relativePath: string, nextRelativePath: string) => {
     if (!(await waitForPendingSaves(relativePath))) {
-      return gt("Unsaved edits in {path} could not be saved yet. Try again in a moment.", {
-        path: relativePath,
-      });
+      return gt`Unsaved edits in ${{ path: relativePath }} could not be saved yet. Try again in a moment.`;
     }
     const renamed = await renameEntry({
       environmentId,
@@ -689,10 +683,10 @@ export default function FileBrowserPanel({
       const cause = Cause.squash(renamed.cause);
       if (typeof cause === "object" && cause !== null && "failure" in cause) {
         if (cause.failure === "path_exists") {
-          return gt("{path} already exists.", { path: nextRelativePath });
+          return gt`${{ path: nextRelativePath }} already exists.`;
         }
       }
-      return cause instanceof Error ? cause.message : gt("Unable to rename.");
+      return cause instanceof Error ? cause.message : gt`Unable to rename.`;
     }
     await load(parentDirectory(relativePath), true);
     await reloadFolderChain(renamed.value.relativePath);
@@ -704,14 +698,12 @@ export default function FileBrowserPanel({
   };
   const deletePath = async ({ relativePath }: DeleteProjectEntryTarget) => {
     if (!(await waitForPendingSaves(relativePath))) {
-      return gt("Unsaved edits in {path} could not be saved yet. Try again in a moment.", {
-        path: relativePath,
-      });
+      return gt`Unsaved edits in ${{ path: relativePath }} could not be saved yet. Try again in a moment.`;
     }
     const deleted = await deleteEntry({ environmentId, input: { cwd, relativePath } });
     if (deleted._tag === "Failure") {
       const cause = Cause.squash(deleted.cause);
-      return cause instanceof Error ? cause.message : gt("Unable to delete.");
+      return cause instanceof Error ? cause.message : gt`Unable to delete.`;
     }
     await load(parentDirectory(relativePath), true);
     onPathDeleted?.(relativePath);
@@ -736,12 +728,12 @@ export default function FileBrowserPanel({
       listing._tag === "Success" &&
       listing.value.entries.some((entry) => entry.path === relativePath)
     ) {
-      return gt("{path} already exists.", { path: relativePath });
+      return gt`${{ path: relativePath }} already exists.`;
     }
     const written = await writeFile({ environmentId, input: { cwd, relativePath, contents: "" } });
     if (written._tag === "Failure") {
       const cause = Cause.squash(written.cause);
-      return cause instanceof Error ? cause.message : gt("Unable to create the file.");
+      return cause instanceof Error ? cause.message : gt`Unable to create the file.`;
     }
     await reloadFolderChain(relativePath);
     onOpenFile(relativePath);
@@ -771,9 +763,11 @@ export default function FileBrowserPanel({
     if (shouldRebuildFileTree(previousTreePaths, treePaths, updates)) {
       // A reset keeps old search matches, so search closes first and recomputes afterwards.
       const activeSearch = model.isSearchOpen() ? model.getSearchValue() : null;
+      rebuildingTreeRef.current = true;
       if (activeSearch !== null) model.closeSearch();
       model.resetPaths(treePaths, { initialExpandedPaths: [...expandedPathsRef.current] });
       if (activeSearch !== null) model.setSearch(activeSearch);
+      rebuildingTreeRef.current = false;
     } else if (updates.length > 0) {
       model.batch(updates);
     } else {
@@ -860,6 +854,7 @@ export default function FileBrowserPanel({
     <div
       className="flex min-h-0 flex-1 flex-col bg-background"
       data-file-browser-panel={`${environmentId}:${cwd}`}
+      data-panel-find-responder={answersPanelFind ? "" : undefined}
       // Capture runs before the tree's shadow-internal row handler opens the menu.
       onContextMenuCapture={(event) => {
         contextMenuPointerRef.current = {
@@ -907,8 +902,8 @@ export default function FileBrowserPanel({
         <FileSearchField
           ref={searchInputRef}
           name="project-files-search"
-          ariaLabel={gt("Search {projectName} files", { projectName })}
-          value={search.value}
+          ariaLabel={gt`Search ${{ projectName }} files`}
+          value={query}
           onValueChange={handleSearchValueChange}
           onClose={closeSearch}
         />
@@ -921,16 +916,16 @@ export default function FileBrowserPanel({
                 variant="ghost"
                 aria-label={
                   expandAll || allDirectoriesExpanded
-                    ? gt("Collapse all folders")
-                    : gt("Expand all folders")
+                    ? gt`Collapse all folders`
+                    : gt`Expand all folders`
                 }
                 onClick={toggleAllDirectories}
               />
             }
             label={
               expandAll || allDirectoriesExpanded
-                ? gt("Collapse all folders")
-                : gt("Expand all folders")
+                ? gt`Collapse all folders`
+                : gt`Expand all folders`
             }
           >
             {allDirectoriesExpanded ? (
@@ -947,7 +942,7 @@ export default function FileBrowserPanel({
           onClick={handleRefresh}
           className="p-4 text-left text-xs leading-relaxed text-destructive"
         >
-          {gt("{error} Click to retry.", { error: error ?? pathSearch.error })}
+          {gt`${{ error: error ?? pathSearch.error }} Click to retry.`}
         </button>
       ) : null}
       {query.trim() && pathSearch.truncated && !pathSearch.isPending ? (
@@ -976,7 +971,7 @@ export default function FileBrowserPanel({
       ) : (
         <FileTree
           model={model}
-          aria-label={gt("{projectName} files", { projectName })}
+          aria-label={gt`${{ projectName }} files`}
           className="min-h-0 flex-1 overflow-hidden"
           onClickCapture={(event) => {
             if (
@@ -1002,7 +997,7 @@ export default function FileBrowserPanel({
               );
             if (!clickedSelectedRow) return;
             treeSelectionPathRef.current = path;
-            onOpenFile(panelPath(path));
+            onOpenFile(panelPath(path), event.detail >= 2 ? "kept" : "preview");
           }}
           style={pierreTreeStyle(resolvedTheme)}
           onPointerOver={titleClippedPierreTreeRow}
