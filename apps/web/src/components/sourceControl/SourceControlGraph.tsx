@@ -189,7 +189,7 @@ export function SourceControlGraph(props: SourceControlGraphProps) {
   const commits = props.log?.commits ?? [];
   const rows = buildGraphRows(commits);
   const width = graphWidth(rows);
-  const noMessage = gt("(no message)", { $context: "commit with an empty subject" });
+  const noMessage = gt({ context: "commit with an empty subject" })`(no message)`;
 
   return (
     <div className="flex min-w-0 flex-col">
@@ -204,8 +204,8 @@ export function SourceControlGraph(props: SourceControlGraphProps) {
           >
             <span className="text-2xs">
               {props.allBranches
-                ? gt("All", { $context: "graph shows all branches" })
-                : gt("Auto", { $context: "graph shows the current branch" })}
+                ? gt({ context: "graph shows all branches" })`All`
+                : gt({ context: "graph shows the current branch" })`Auto`}
             </span>
           </MenuTrigger>
           <MenuPopup align="start" className="min-w-44">
@@ -224,7 +224,7 @@ export function SourceControlGraph(props: SourceControlGraphProps) {
               type="button"
               variant="ghost-muted"
               size="icon-micro"
-              aria-label={gt("Show every commit again")}
+              aria-label={gt`Show every commit again`}
               onClick={props.onClearPathFilter}
             >
               <X className="size-3" />
@@ -239,7 +239,7 @@ export function SourceControlGraph(props: SourceControlGraphProps) {
                 type="button"
                 variant="ghost-muted"
                 size="icon-xs"
-                aria-label={gt("Refresh graph")}
+                aria-label={gt`Refresh graph`}
                 onClick={props.onRefresh}
               />
             }
@@ -256,7 +256,7 @@ export function SourceControlGraph(props: SourceControlGraphProps) {
         <p className="px-3 py-3 text-destructive-foreground text-xs">{props.error}</p>
       ) : commits.length === 0 ? (
         <p className="px-3 py-3 text-muted-foreground text-xs">
-          {props.isPending ? gt("Loading history…") : gt("No commits yet.")}
+          {props.isPending ? gt`Loading history…` : gt`No commits yet.`}
         </p>
       ) : (
         <div className="min-w-0">
@@ -288,7 +288,7 @@ export function SourceControlGraph(props: SourceControlGraphProps) {
                       onContextMenu={(event) => {
                         event.preventDefault();
                         void showContextMenu(
-                          [{ id: "copy-message", label: gt("Copy Commit Message") }] as const,
+                          [{ id: "copy-message", label: gt`Copy Commit Message` }] as const,
                           { x: event.clientX, y: event.clientY },
                         ).then((clicked) => {
                           if (clicked === "copy-message") props.onCopyCommitMessage(commit);
@@ -339,7 +339,7 @@ export function SourceControlGraph(props: SourceControlGraphProps) {
                 onClick={props.onLoadMore}
                 disabled={props.isPending}
               >
-                {props.isPending ? gt("Loading…") : gt("Load more")}
+                {props.isPending ? gt`Loading…` : gt`Load more`}
               </Button>
             </div>
           ) : null}

@@ -33,12 +33,12 @@ export function ScmDiffToolbar(props: ScmDiffToolbarProps) {
   const openFilePath = props.openFilePath;
   const split = props.diffStyle === "split";
   const gt = useGT();
-  const openFileLabel = gt("Open file");
+  const openFileLabel = gt`Open file`;
   const whitespaceLabel = props.ignoreWhitespace
-    ? gt("Show whitespace differences")
-    : gt("Ignore whitespace differences");
-  const wrapLabel = props.wordWrap ? gt("Stop wrapping long lines") : gt("Wrap long lines");
-  const layoutLabel = split ? gt("Switch to compact view") : gt("Switch to split view");
+    ? gt`Show whitespace differences`
+    : gt`Ignore whitespace differences`;
+  const wrapLabel = props.wordWrap ? gt`Stop wrapping long lines` : gt`Wrap long lines`;
+  const layoutLabel = split ? gt`Switch to compact view` : gt`Switch to split view`;
   return (
     <span className="flex shrink-0 items-center gap-0.5">
       <Tooltip>
@@ -59,7 +59,7 @@ export function ScmDiffToolbar(props: ScmDiffToolbarProps) {
           <FileText className="size-3.5" />
         </TooltipTrigger>
         <TooltipPopup side="bottom">
-          {openFilePath === null ? gt("This diff covers several files") : openFileLabel}
+          {openFilePath === null ? gt`This diff covers several files` : openFileLabel}
         </TooltipPopup>
       </Tooltip>
       <Tooltip>
@@ -69,7 +69,7 @@ export function ScmDiffToolbar(props: ScmDiffToolbarProps) {
               type="button"
               variant="ghost-muted"
               size="icon-xs"
-              aria-label={gt("Previous change")}
+              aria-label={gt`Previous change`}
               disabled={!props.hasChanges}
               onClick={() => props.onGoToChange("previous")}
             />
@@ -77,7 +77,7 @@ export function ScmDiffToolbar(props: ScmDiffToolbarProps) {
         >
           <ArrowUp className="size-3.5" />
         </TooltipTrigger>
-        <TooltipPopup side="bottom">{gt("Previous change")}</TooltipPopup>
+        <TooltipPopup side="bottom">{gt`Previous change`}</TooltipPopup>
       </Tooltip>
       <Tooltip>
         <TooltipTrigger
@@ -86,7 +86,7 @@ export function ScmDiffToolbar(props: ScmDiffToolbarProps) {
               type="button"
               variant="ghost-muted"
               size="icon-xs"
-              aria-label={gt("Next change")}
+              aria-label={gt`Next change`}
               disabled={!props.hasChanges}
               onClick={() => props.onGoToChange("next")}
             />
@@ -94,7 +94,7 @@ export function ScmDiffToolbar(props: ScmDiffToolbarProps) {
         >
           <ArrowDown className="size-3.5" />
         </TooltipTrigger>
-        <TooltipPopup side="bottom">{gt("Next change")}</TooltipPopup>
+        <TooltipPopup side="bottom">{gt`Next change`}</TooltipPopup>
       </Tooltip>
       <Tooltip>
         <TooltipTrigger

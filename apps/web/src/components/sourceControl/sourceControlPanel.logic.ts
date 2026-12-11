@@ -58,29 +58,29 @@ export function statusTitle(
   entry: Pick<ScmFileEntry, "index" | "worktree" | "conflicted">,
   resolve: MessageResolver = m,
 ): string {
-  if (entry.conflicted) return resolve(msg("Conflicted", { $context: "git file status" }));
+  if (entry.conflicted) return resolve(msg({ context: "git file status" })`Conflicted`);
   const state = entry.worktree === "unmodified" ? entry.index : entry.worktree;
   switch (state) {
     case "modified":
-      return resolve(msg("Modified", { $context: "git file status" }));
+      return resolve(msg({ context: "git file status" })`Modified`);
     case "added":
-      return resolve(msg("Added", { $context: "git file status" }));
+      return resolve(msg({ context: "git file status" })`Added`);
     case "deleted":
-      return resolve(msg("Deleted", { $context: "git file status" }));
+      return resolve(msg({ context: "git file status" })`Deleted`);
     case "renamed":
-      return resolve(msg("Renamed", { $context: "git file status" }));
+      return resolve(msg({ context: "git file status" })`Renamed`);
     case "copied":
-      return resolve(msg("Copied", { $context: "git file status" }));
+      return resolve(msg({ context: "git file status" })`Copied`);
     case "untracked":
-      return resolve(msg("Untracked", { $context: "git file status" }));
+      return resolve(msg({ context: "git file status" })`Untracked`);
     case "ignored":
-      return resolve(msg("Ignored", { $context: "git file status" }));
+      return resolve(msg({ context: "git file status" })`Ignored`);
     case "type-changed":
-      return resolve(msg("Type changed", { $context: "git file status" }));
+      return resolve(msg({ context: "git file status" })`Type changed`);
     case "conflicted":
-      return resolve(msg("Conflicted", { $context: "git file status" }));
+      return resolve(msg({ context: "git file status" })`Conflicted`);
     case "unmodified":
-      return resolve(msg("Unchanged", { $context: "git file status" }));
+      return resolve(msg({ context: "git file status" })`Unchanged`);
   }
 }
 
@@ -346,7 +346,7 @@ export function commitButtonLabel(
   // Like VS Code, the label ignores staging so the button keeps its width; the tooltip explains.
   return input.amend
     ? resolve(msg("Commit (Amend)"))
-    : resolve(msg("Commit", { $context: "verb, git commit button" }));
+    : resolve(msg({ context: "verb, git commit button" })`Commit`);
 }
 
 /**
@@ -387,14 +387,12 @@ export function syncLabel(
 ): string {
   const { ahead, behind, upstream, branch } = input;
   if (!upstream) {
-    return branch
-      ? resolve(msg('Publish Branch "{branch}"', { branch }))
-      : resolve(msg("Publish Branch"));
+    return branch ? resolve(msg`Publish Branch "${{ branch }}"`) : resolve(msg("Publish Branch"));
   }
-  if (ahead === 0 && behind === 0) return resolve(msg("Up to date with {upstream}", { upstream }));
-  if (ahead === 0) return resolve(msg("Sync Changes: {behind} to pull", { behind }));
-  if (behind === 0) return resolve(msg("Sync Changes: {ahead} to push", { ahead }));
-  return resolve(msg("Sync Changes: {behind} to pull, {ahead} to push", { behind, ahead }));
+  if (ahead === 0 && behind === 0) return resolve(msg`Up to date with ${{ upstream }}`);
+  if (ahead === 0) return resolve(msg`Sync Changes: ${{ behind }} to pull`);
+  if (behind === 0) return resolve(msg`Sync Changes: ${{ ahead }} to push`);
+  return resolve(msg`Sync Changes: ${{ behind }} to pull, ${{ ahead }} to push`);
 }
 
 /**

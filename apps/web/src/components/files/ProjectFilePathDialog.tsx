@@ -101,7 +101,7 @@ export function ProjectFilePathDialog({
       target.isDirectory &&
       resolved.relativePath.startsWith(`${target.relativePath}/`)
     ) {
-      setSubmitError(gt("A folder cannot be moved inside itself."));
+      setSubmitError(gt`A folder cannot be moved inside itself.`);
       return;
     }
     setSubmitError(null);
@@ -128,23 +128,14 @@ export function ProjectFilePathDialog({
       <DialogPopup className="max-w-md">
         <DialogHeader>
           <DialogTitle>
-            {renaming ? (renamingFolder ? gt("Rename folder") : gt("Rename file")) : gt("New file")}
+            {renaming ? (renamingFolder ? gt`Rename folder` : gt`Rename file`) : gt`New file`}
           </DialogTitle>
           <DialogDescription>
             {renaming
               ? renamingFolder
-                ? gt(
-                    "Renames or moves the folder within {projectName}. Folders in the path are created as needed.",
-                    { projectName },
-                  )
-                : gt(
-                    "Renames or moves the file within {projectName}. Folders in the path are created as needed.",
-                    { projectName },
-                  )
-              : gt(
-                  "Creates an empty file in {projectName} and opens it. Folders in the path are created as needed.",
-                  { projectName },
-                )}
+                ? gt`Renames or moves the folder within ${{ projectName }}. Folders in the path are created as needed.`
+                : gt`Renames or moves the file within ${{ projectName }}. Folders in the path are created as needed.`
+              : gt`Creates an empty file in ${{ projectName }} and opens it. Folders in the path are created as needed.`}
           </DialogDescription>
         </DialogHeader>
         <DialogPanel>
@@ -153,9 +144,9 @@ export function ProjectFilePathDialog({
             aria-label={
               renaming
                 ? renamingFolder
-                  ? gt("Renamed folder path")
-                  : gt("Renamed file path")
-                : gt("New file path")
+                  ? gt`Renamed folder path`
+                  : gt`Renamed file path`
+                : gt`New file path`
             }
             placeholder="notes.md"
             font="mono"
@@ -189,11 +180,11 @@ export function ProjectFilePathDialog({
           >
             {pending
               ? renaming
-                ? gt("Renaming…")
-                : gt("Creating…")
+                ? gt`Renaming…`
+                : gt`Creating…`
               : renaming
-                ? gt("Rename")
-                : gt("Create")}
+                ? gt`Rename`
+                : gt`Create`}
           </Button>
         </DialogFooter>
       </DialogPopup>

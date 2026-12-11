@@ -37,18 +37,18 @@ import { formatScmRelativeTime } from "./sourceControlPanel.logic";
 const GITLENS_VIEWS = [
   {
     id: "commits",
-    label: msg("Commits", { $context: "git view name" }),
+    label: msg({ context: "git view name" })`Commits`,
     icon: GitCommitHorizontal,
   },
-  { id: "branches", label: msg("Branches", { $context: "git view name" }), icon: GitBranch },
-  { id: "remotes", label: msg("Remotes", { $context: "git view name" }), icon: Cloud },
-  { id: "stashes", label: msg("Stashes", { $context: "git view name" }), icon: Inbox },
-  { id: "tags", label: msg("Tags", { $context: "git view name" }), icon: Tag },
-  { id: "worktrees", label: msg("Worktrees", { $context: "git view name" }), icon: TreePalm },
-  { id: "contributors", label: msg("Contributors", { $context: "git view name" }), icon: Users },
+  { id: "branches", label: msg({ context: "git view name" })`Branches`, icon: GitBranch },
+  { id: "remotes", label: msg({ context: "git view name" })`Remotes`, icon: Cloud },
+  { id: "stashes", label: msg({ context: "git view name" })`Stashes`, icon: Inbox },
+  { id: "tags", label: msg({ context: "git view name" })`Tags`, icon: Tag },
+  { id: "worktrees", label: msg({ context: "git view name" })`Worktrees`, icon: TreePalm },
+  { id: "contributors", label: msg({ context: "git view name" })`Contributors`, icon: Users },
   {
     id: "file-history",
-    label: msg("File History", { $context: "git view name" }),
+    label: msg({ context: "git view name" })`File History`,
     icon: FileClock,
   },
 ] as const;
@@ -132,10 +132,7 @@ function CommitsView(props: {
       {repository.upstream ? (
         <Row
           icon={<GitBranch className="size-3.5 text-muted-foreground" />}
-          title={gt("Compare {branch} with {upstream}", {
-            branch: repository.branch ?? "HEAD",
-            upstream: repository.upstream,
-          })}
+          title={gt`Compare ${{ branch: repository.branch ?? "HEAD" }} with ${{ upstream: repository.upstream }}`}
           muted
         />
       ) : null}
@@ -143,17 +140,14 @@ function CommitsView(props: {
         <Row
           key={commit.sha}
           icon={<GitCommitHorizontal className="size-3.5 text-muted-foreground" />}
-          title={commit.subject || gt("(no message)")}
-          detail={gt("{author}, {time}", {
-            author: commit.authorName,
-            time: formatScmRelativeTime(commit.authorDate),
-          })}
+          title={commit.subject || gt`(no message)`}
+          detail={gt`${{ author: commit.authorName }}, ${{ time: formatScmRelativeTime(commit.authorDate) }}`}
           onClick={() => props.onSelectCommit(commit)}
         />
       ))}
       {props.log && props.log.commits.length === 0 ? (
         <p className="px-3 py-3 text-muted-foreground text-xs">
-          {props.isPending ? gt("Loading commits…") : gt("No commits yet.")}
+          {props.isPending ? gt`Loading commits…` : gt`No commits yet.`}
         </p>
       ) : null}
     </div>
@@ -176,7 +170,7 @@ function BranchRow(props: { readonly branch: ScmBranchNode; readonly onCheckout:
       onContextMenu={(event) => {
         event.preventDefault();
         void showContextMenu(
-          [{ id: "checkout", label: gt("Switch to Branch"), icon: "git-branch" }],
+          [{ id: "checkout", label: gt`Switch to Branch`, icon: "git-branch" }],
           {
             x: event.clientX,
             y: event.clientY,
@@ -226,8 +220,8 @@ function StashRow(props: {
         event.preventDefault();
         void showContextMenu(
           [
-            { id: "apply", label: gt("Apply Stash") },
-            { id: "drop", label: gt("Drop Stash"), destructive: true, separatorBefore: true },
+            { id: "apply", label: gt`Apply Stash` },
+            { id: "drop", label: gt`Drop Stash`, destructive: true, separatorBefore: true },
           ],
           { x: event.clientX, y: event.clientY },
         ).then((clicked) => {
@@ -286,7 +280,7 @@ export function GitLensAccordion(props: GitLensAccordionProps) {
       <div className="flex items-center gap-0.5 px-2 pb-1">
         <span className="shrink-0 pr-1 font-medium text-2xs text-muted-foreground uppercase tracking-wide">
           {active.id === "file-history" && props.fileHistoryIsFolder
-            ? gt("Folder History", { $context: "git view name" })
+            ? gt({ context: "git view name" })`Folder History`
             : messages(active.label)}
         </span>
         {props.status.repository.branch ? (
@@ -304,14 +298,14 @@ export function GitLensAccordion(props: GitLensAccordionProps) {
                     type="button"
                     variant="ghost-muted"
                     size="icon-xs"
-                    aria-label={gt("Push", { $context: "git action" })}
+                    aria-label={gt({ context: "git action" })`Push`}
                     onClick={() => props.onRemoteAction("push")}
                   />
                 }
               >
                 <ArrowUpFromLine className="size-3.5" />
               </TooltipTrigger>
-              <TooltipPopup>{gt("Push", { $context: "git action" })}</TooltipPopup>
+              <TooltipPopup>{gt({ context: "git action" })`Push`}</TooltipPopup>
             </Tooltip>
             <Tooltip>
               <TooltipTrigger
@@ -320,14 +314,14 @@ export function GitLensAccordion(props: GitLensAccordionProps) {
                     type="button"
                     variant="ghost-muted"
                     size="icon-xs"
-                    aria-label={gt("Pull", { $context: "git action" })}
+                    aria-label={gt({ context: "git action" })`Pull`}
                     onClick={() => props.onRemoteAction("pull")}
                   />
                 }
               >
                 <ArrowDownToLine className="size-3.5" />
               </TooltipTrigger>
-              <TooltipPopup>{gt("Pull", { $context: "git action" })}</TooltipPopup>
+              <TooltipPopup>{gt({ context: "git action" })`Pull`}</TooltipPopup>
             </Tooltip>
           </>
         ) : null}
@@ -360,14 +354,14 @@ export function GitLensAccordion(props: GitLensAccordionProps) {
                 type="button"
                 variant="ghost-muted"
                 size="icon-xs"
-                aria-label={gt("Refresh")}
+                aria-label={gt`Refresh`}
                 onClick={props.onRefresh}
               />
             }
           >
             <RefreshCw className={cn("size-3.5", props.viewPending && "animate-spin")} />
           </TooltipTrigger>
-          <TooltipPopup>{gt("Refresh")}</TooltipPopup>
+          <TooltipPopup>{gt`Refresh`}</TooltipPopup>
         </Tooltip>
         <Menu>
           <MenuTrigger
@@ -376,7 +370,7 @@ export function GitLensAccordion(props: GitLensAccordionProps) {
                 type="button"
                 variant="ghost-muted"
                 size="icon-xs"
-                aria-label={gt("Show or hide views")}
+                aria-label={gt`Show or hide views`}
               />
             }
           >
@@ -392,7 +386,7 @@ export function GitLensAccordion(props: GitLensAccordionProps) {
             ))}
             <MenuSeparator />
             <MenuItem onClick={() => setShowAllViews((value) => !value)}>
-              {showAllViews ? gt("Show Fewer Buttons") : gt("Show All Buttons")}
+              {showAllViews ? gt`Show Fewer Buttons` : gt`Show All Buttons`}
             </MenuItem>
           </MenuPopup>
         </Menu>
@@ -434,14 +428,14 @@ export function GitLensAccordion(props: GitLensAccordionProps) {
                             type="button"
                             variant="ghost-muted"
                             size="icon-xs"
-                            aria-label={gt("Unpin, follow the open file again")}
+                            aria-label={gt`Unpin, follow the open file again`}
                             onClick={props.onUnpinHistory}
                           />
                         }
                       >
                         <PinOff className="size-3.5" />
                       </TooltipTrigger>
-                      <TooltipPopup>{gt("Unpin, follow the open file again")}</TooltipPopup>
+                      <TooltipPopup>{gt`Unpin, follow the open file again`}</TooltipPopup>
                     </Tooltip>
                   </>
                 ) : null}
@@ -450,8 +444,8 @@ export function GitLensAccordion(props: GitLensAccordionProps) {
                 <Row
                   indent={1}
                   icon={<GitCommitHorizontal className="size-3.5 text-warning" />}
-                  title={gt("Uncommitted changes")}
-                  trailing={gt("now", { $context: "relative time" })}
+                  title={gt`Uncommitted changes`}
+                  trailing={gt({ context: "relative time" })`now`}
                   onClick={() => props.onOpenUncommitted(props.fileHistoryPath ?? "")}
                 />
               ) : null}
@@ -460,7 +454,7 @@ export function GitLensAccordion(props: GitLensAccordionProps) {
                   key={entry.sha}
                   indent={1}
                   icon={<GitCommitHorizontal className="size-3.5 text-muted-foreground" />}
-                  title={entry.subject || gt("(no message)")}
+                  title={entry.subject || gt`(no message)`}
                   detail={entry.authorName}
                   trailing={formatScmRelativeTime(entry.authorDate)}
                   onClick={() =>
@@ -471,8 +465,8 @@ export function GitLensAccordion(props: GitLensAccordionProps) {
               {props.fileHistory && props.fileHistory.entries.length === 0 ? (
                 <p className="px-3 py-3 text-muted-foreground text-xs">
                   {props.fileHistoryIsFolder
-                    ? gt("No commits touch this folder yet.")
-                    : gt("No commits touch this file yet.")}
+                    ? gt`No commits touch this folder yet.`
+                    : gt`No commits touch this file yet.`}
                 </p>
               ) : null}
             </>
@@ -480,7 +474,7 @@ export function GitLensAccordion(props: GitLensAccordionProps) {
         </div>
       ) : props.viewData === null ? (
         <p className="px-3 py-3 text-muted-foreground text-xs">
-          {props.viewPending ? gt("Loading…") : gt("Nothing to show.")}
+          {props.viewPending ? gt`Loading…` : gt`Nothing to show.`}
         </p>
       ) : props.viewData._tag === "branches" ? (
         <div className="min-w-0">

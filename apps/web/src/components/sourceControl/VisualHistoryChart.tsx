@@ -3,7 +3,7 @@
  * Authors are told apart by row, so the dots share one hue.
  */
 import type { ScmTimelineEntry } from "@t3tools/contracts";
-import { T, useGT } from "gt-react";
+import { T, part, plural, useGT } from "gt-react";
 import { useState } from "react";
 
 import { observeResize } from "~/lib/observeResize";
@@ -145,14 +145,13 @@ export function VisualHistoryChart(props: {
   // Larger dots first, so a small commit is never buried under a big one.
   const drawOrder = [...layout.points].sort((left, right) => right.radius - left.radius);
 
+  const commits = layout.points.length;
+  const authors = layout.rows.length;
   return (
     <div ref={measure} className="relative min-w-0 px-2 pt-2 pb-1">
       <svg
         role="img"
-        aria-label={gt(
-          "Visual history: {commits} commits by {authors, plural, one {{authors} author} other {{authors} authors}}",
-          { commits: layout.points.length, authors: layout.rows.length },
-        )}
+        aria-label={gt`Visual history: ${{ commits }} commits by ${plural({ authors }, { one: part`${{ authors }} author`, other: part`${{ authors }} authors` })}`}
         width={width}
         height={height}
         className="block max-w-full"
@@ -244,7 +243,7 @@ export function VisualHistoryChart(props: {
             <span className="text-destructive-foreground">−{active.entry.deletions}</span>
           </div>
           <div className="truncate text-foreground/90">
-            {active.entry.subject || gt("(no message)")}
+            {active.entry.subject || gt`(no message)`}
           </div>
           <div className="text-muted-foreground">
             {active.entry.authorName} · {formatScmAbsoluteTime(active.entry.authorDate)}

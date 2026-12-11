@@ -64,20 +64,12 @@ export function DeleteProjectEntryDialog({
       <AlertDialogPopup>
         <AlertDialogHeader>
           <AlertDialogTitle>
-            {shown?.isDirectory
-              ? gt("Delete folder {name}?", { name })
-              : gt("Delete file {name}?", { name })}
+            {shown?.isDirectory ? gt`Delete folder ${{ name }}?` : gt`Delete file ${{ name }}?`}
           </AlertDialogTitle>
           <AlertDialogDescription>
             {shown?.isDirectory
-              ? gt(
-                  "{path} and everything inside it will be permanently deleted. This skips the trash and cannot be undone here.",
-                  { path: shown.relativePath },
-                )
-              : gt(
-                  "{path} will be permanently deleted. This skips the trash and cannot be undone here.",
-                  { path: shown?.relativePath ?? "" },
-                )}
+              ? gt`${{ path: shown.relativePath }} and everything inside it will be permanently deleted. This skips the trash and cannot be undone here.`
+              : gt`${{ path: shown?.relativePath ?? "" }} will be permanently deleted. This skips the trash and cannot be undone here.`}
           </AlertDialogDescription>
           {error ? <p className="text-destructive text-sm">{error}</p> : null}
         </AlertDialogHeader>
@@ -86,7 +78,7 @@ export function DeleteProjectEntryDialog({
             <T>Cancel</T>
           </AlertDialogClose>
           <Button variant="destructive" disabled={pending} onClick={() => void handleConfirm()}>
-            {pending ? gt("Deleting…") : gt("Delete")}
+            {pending ? gt`Deleting…` : gt`Delete`}
           </Button>
         </AlertDialogFooter>
       </AlertDialogPopup>

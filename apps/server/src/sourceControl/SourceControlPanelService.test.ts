@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off - fixtures are built with plain git and fs calls so the service under test is the only Effect code being exercised.
+// oxlint-disable effecttsgo/node-builtin-import -- fixtures are built with plain git and fs calls so the service under test is the only Effect code being exercised.
 import * as NodeChildProcess from "node:child_process";
 import * as NodeFS from "node:fs";
 import * as NodePath from "node:path";

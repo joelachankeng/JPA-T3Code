@@ -99,16 +99,13 @@ function TimelinePanelContent(props: TimelinePanelProps) {
         };
   const diff = useScmDiff(target, diffInput);
   const renderablePatch = getRenderablePatch(diff.data?.patch, `timeline-diff:${resolvedTheme}`);
-  const noMessage = gt("(no message)", { $context: "commit with an empty subject" });
+  const noMessage = gt({ context: "commit with an empty subject" })`(no message)`;
 
   if (selection) {
     const title =
       selection.kind === "working"
-        ? gt("{file} (Uncommitted)", { file: fileName(selection.path) })
-        : gt("{file}: {commit}", {
-            file: fileName(selection.path),
-            commit: selection.subject || selection.sha.slice(0, 7),
-          });
+        ? gt`${{ file: fileName(selection.path) }} (Uncommitted)`
+        : gt`${{ file: fileName(selection.path) }}: ${{ commit: selection.subject || selection.sha.slice(0, 7) }}`;
     return (
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
         <header className="flex h-8 shrink-0 items-center gap-1.5 border-border/60 border-b px-2">
@@ -116,7 +113,7 @@ function TimelinePanelContent(props: TimelinePanelProps) {
             type="button"
             variant="ghost-muted"
             size="icon-xs"
-            aria-label={gt("Back to timeline")}
+            aria-label={gt`Back to timeline`}
             onClick={() => setSelection(null)}
           >
             <ArrowLeft className="size-3.5" />
@@ -162,9 +159,7 @@ function TimelinePanelContent(props: TimelinePanelProps) {
             <pre className="overflow-x-auto p-2 text-xs">{renderablePatch.text}</pre>
           ) : (
             <p className="px-3 py-3 text-muted-foreground text-xs">
-              {diff.isPending
-                ? gt("Loading diff…")
-                : gt("This commit made no textual change here.")}
+              {diff.isPending ? gt`Loading diff…` : gt`This commit made no textual change here.`}
             </p>
           )}
         </ScrollArea>
@@ -172,7 +167,7 @@ function TimelinePanelContent(props: TimelinePanelProps) {
     );
   }
 
-  const viewLabel = props.view === "visual" ? gt("Show as List") : gt("Show Visual History");
+  const viewLabel = props.view === "visual" ? gt`Show as List` : gt`Show Visual History`;
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col">
       <header className="flex h-8 shrink-0 items-center gap-1.5 border-border/60 border-b px-2">
@@ -195,14 +190,14 @@ function TimelinePanelContent(props: TimelinePanelProps) {
                 type="button"
                 variant="ghost-muted"
                 size="icon-xs"
-                aria-label={gt("Refresh timeline")}
+                aria-label={gt`Refresh timeline`}
                 onClick={timeline.refresh}
               />
             }
           >
             <RefreshCw className={cn("size-3.5", showRefreshing && "animate-spin")} />
           </TooltipTrigger>
-          <TooltipPopup>{showRefreshing ? gt("Refreshing…") : gt("Refresh")}</TooltipPopup>
+          <TooltipPopup>{showRefreshing ? gt`Refreshing…` : gt`Refresh`}</TooltipPopup>
         </Tooltip>
         <Tooltip>
           <TooltipTrigger
@@ -282,8 +277,8 @@ function TimelinePanelContent(props: TimelinePanelProps) {
                           event.preventDefault();
                           void showContextMenu(
                             [
-                              { id: "open-changes", label: gt("Open Changes") },
-                              { id: "open-file", label: gt("Open File") },
+                              { id: "open-changes", label: gt`Open Changes` },
+                              { id: "open-file", label: gt`Open File` },
                             ],
                             { x: event.clientX, y: event.clientY },
                           ).then((clicked) => {
@@ -346,7 +341,7 @@ function TimelinePanelContent(props: TimelinePanelProps) {
                     disabled={timeline.isPending}
                     onClick={() => setLimit((value) => value + PAGE_SIZE)}
                   >
-                    {timeline.isPending ? gt("Loading…") : gt("Load more")}
+                    {timeline.isPending ? gt`Loading…` : gt`Load more`}
                   </Button>
                 </div>
               ) : null}

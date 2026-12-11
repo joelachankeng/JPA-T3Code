@@ -181,7 +181,7 @@ function SourceControlUnsupported(props: { readonly projectName: string }) {
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col">
       <header className="flex h-8 shrink-0 items-center gap-1.5 border-border/60 border-b px-2">
-        <span className="truncate font-medium text-foreground text-xs">{gt("Source Control")}</span>
+        <span className="truncate font-medium text-foreground text-xs">{gt`Source Control`}</span>
       </header>
       <div className="flex min-h-0 flex-1 flex-col gap-1.5 px-3 py-3">
         <p className="truncate text-muted-foreground text-xs">{props.projectName}</p>
@@ -468,19 +468,19 @@ function SourceControlPanelContent(props: SourceControlPanelProps) {
         if (result._tag !== "Success") {
           toastManager.add({
             type: "error",
-            title: gt("Unable to copy changes"),
+            title: gt`Unable to copy changes`,
             description: commandErrorMessage(result.cause),
           });
           return;
         }
         try {
           await writeTextToClipboard(result.value.patch);
-          toastManager.add({ type: "success", title: gt("Changes copied as a patch") });
+          toastManager.add({ type: "success", title: gt`Changes copied as a patch` });
         } catch (error) {
           toastManager.add({
             type: "error",
-            title: gt("Unable to copy changes"),
-            description: error instanceof Error ? error.message : gt("The clipboard refused it."),
+            title: gt`Unable to copy changes`,
+            description: error instanceof Error ? error.message : gt`The clipboard refused it.`,
           });
         }
       })(),
@@ -555,7 +555,7 @@ function SourceControlPanelContent(props: SourceControlPanelProps) {
   const openFile = (repoPath: string) => {
     const { relative } = workspacePath(repoPath);
     if (relative !== null) props.onOpenFile(relative);
-    else toastManager.add({ type: "info", title: gt("This file is outside the project") });
+    else toastManager.add({ type: "info", title: gt`This file is outside the project` });
   };
 
   const copyText = async (text: string, title: string) => {
@@ -565,8 +565,8 @@ function SourceControlPanelContent(props: SourceControlPanelProps) {
     } catch (error) {
       toastManager.add({
         type: "error",
-        title: gt("Unable to copy"),
-        description: error instanceof Error ? error.message : gt("The clipboard refused it."),
+        title: gt`Unable to copy`,
+        description: error instanceof Error ? error.message : gt`The clipboard refused it.`,
       });
     }
   };
@@ -580,7 +580,7 @@ function SourceControlPanelContent(props: SourceControlPanelProps) {
       path,
     });
     if (!url) {
-      toastManager.add({ type: "error", title: gt("This remote has no web address to link to") });
+      toastManager.add({ type: "error", title: gt`This remote has no web address to link to` });
       return;
     }
     if (action === "copy") void copyText(url, "Remote file URL copied");
@@ -603,7 +603,7 @@ function SourceControlPanelContent(props: SourceControlPanelProps) {
     if (result._tag === "Success") return;
     toastManager.add({
       type: "error",
-      title: gt("Unable to reveal the file"),
+      title: gt`Unable to reveal the file`,
       description: commandErrorMessage(result.cause),
     });
   };
@@ -650,7 +650,7 @@ function SourceControlPanelContent(props: SourceControlPanelProps) {
         return void copyText(inProject ?? workspacePath(entry.path).absolute, "Path copied");
       case "reveal-files":
         if (inProject !== null) props.onRevealInFiles(inProject);
-        else toastManager.add({ type: "info", title: gt("This file is outside the project") });
+        else toastManager.add({ type: "info", title: gt`This file is outside the project` });
         return;
       case "reveal-os":
         return void revealInFileManager(entry.path);
@@ -832,7 +832,7 @@ function SourceControlPanelContent(props: SourceControlPanelProps) {
             type="button"
             variant="ghost-muted"
             size="icon-xs"
-            aria-label={gt("Back to source control")}
+            aria-label={gt`Back to source control`}
             onClick={() => void changeSelection(null)}
           >
             <ArrowLeft className="size-3.5" />
@@ -867,7 +867,7 @@ function SourceControlPanelContent(props: SourceControlPanelProps) {
             type="button"
             variant="ghost-muted"
             size="icon-xs"
-            aria-label={gt("Back to source control")}
+            aria-label={gt`Back to source control`}
             onClick={() => void changeSelection(null)}
           >
             <ArrowLeft className="size-3.5" />
@@ -887,7 +887,7 @@ function SourceControlPanelContent(props: SourceControlPanelProps) {
                       type="button"
                       variant="ghost-muted"
                       size="icon-xs"
-                      aria-label={gt("Save changes")}
+                      aria-label={gt`Save changes`}
                       disabled={savingEdit}
                       onClick={() => void saveEdit()}
                     />
@@ -895,7 +895,7 @@ function SourceControlPanelContent(props: SourceControlPanelProps) {
                 >
                   <Save className="size-3.5" />
                 </TooltipTrigger>
-                <TooltipPopup side="bottom">{gt("Save changes")}</TooltipPopup>
+                <TooltipPopup side="bottom">{gt`Save changes`}</TooltipPopup>
               </Tooltip>
               <Tooltip>
                 <TooltipTrigger
@@ -904,7 +904,7 @@ function SourceControlPanelContent(props: SourceControlPanelProps) {
                       type="button"
                       variant="ghost-muted"
                       size="icon-xs"
-                      aria-label={gt("Discard unsaved changes")}
+                      aria-label={gt`Discard unsaved changes`}
                       disabled={savingEdit}
                       onClick={() => void clearEdit()}
                     />
@@ -912,7 +912,7 @@ function SourceControlPanelContent(props: SourceControlPanelProps) {
                 >
                   <Undo2 className="size-3.5" />
                 </TooltipTrigger>
-                <TooltipPopup side="bottom">{gt("Discard unsaved changes")}</TooltipPopup>
+                <TooltipPopup side="bottom">{gt`Discard unsaved changes`}</TooltipPopup>
               </Tooltip>
             </span>
           ) : null}
@@ -996,7 +996,7 @@ function SourceControlPanelContent(props: SourceControlPanelProps) {
             <pre className="overflow-x-auto p-2 text-xs">{renderablePatch.text}</pre>
           ) : (
             <p className="px-3 py-3 text-muted-foreground text-xs">
-              {diff.isPending ? gt("Loading diff…") : gt("No changes to show for this file.")}
+              {diff.isPending ? gt`Loading diff…` : gt`No changes to show for this file.`}
             </p>
           )}
         </ScrollArea>
@@ -1019,11 +1019,11 @@ function SourceControlPanelContent(props: SourceControlPanelProps) {
   return (
     <div ref={rootRef} className="flex min-h-0 min-w-0 flex-1 flex-col">
       <header className="flex h-8 shrink-0 items-center gap-1.5 border-border/60 border-b px-2">
-        <span className="shrink-0 font-medium text-foreground text-xs">{gt("Source Control")}</span>
+        <span className="shrink-0 font-medium text-foreground text-xs">{gt`Source Control`}</span>
         <span className="min-w-0 flex-1 truncate text-2xs text-muted-foreground">
           {repository?.branch ?? repository?.headSha ?? props.projectName}
           {repository?.operation && repository.operation !== "none"
-            ? ` · ${gt("{operation} in progress", { operation: repository.operation })}`
+            ? ` · ${gt`${{ operation: repository.operation }} in progress`}`
             : ""}
         </span>
         {repository ? (
@@ -1076,14 +1076,14 @@ function SourceControlPanelContent(props: SourceControlPanelProps) {
                 type="button"
                 variant="ghost-muted"
                 size="icon-xs"
-                aria-label={gt("Refresh source control")}
+                aria-label={gt`Refresh source control`}
                 onClick={requestRefresh}
               />
             }
           >
             <RefreshCw className={cn("size-3.5", showRefreshing && "animate-spin")} />
           </TooltipTrigger>
-          <TooltipPopup>{showRefreshing ? gt("Refreshing…") : gt("Refresh")}</TooltipPopup>
+          <TooltipPopup>{showRefreshing ? gt`Refreshing…` : gt`Refresh`}</TooltipPopup>
         </Tooltip>
       </header>
       {/*
@@ -1109,18 +1109,18 @@ function SourceControlPanelContent(props: SourceControlPanelProps) {
         path={picker?.path ?? ""}
         {...(picker?.purpose === "history"
           ? {
-              prompt: gt("Choose a commit of {path} to open", { path: picker.path }),
-              actionLabel: gt("Open", { $context: "verb, opens a file" }),
+              prompt: gt`Choose a commit of ${{ path: picker.path }} to open`,
+              actionLabel: gt({ context: "verb, opens a file" })`Open`,
             }
           : picker?.purpose === "remote-open"
             ? {
-                prompt: gt("Open {path} on the remote from…", { path: picker.path }),
-                actionLabel: gt("Open", { $context: "verb, opens a file" }),
+                prompt: gt`Open ${{ path: picker.path }} on the remote from…`,
+                actionLabel: gt({ context: "verb, opens a file" })`Open`,
               }
             : picker?.purpose === "remote-copy"
               ? {
-                  prompt: gt("Copy the remote URL of {path} from…", { path: picker.path }),
-                  actionLabel: gt("Copy", { $context: "verb" }),
+                  prompt: gt`Copy the remote URL of ${{ path: picker.path }} from…`,
+                  actionLabel: gt({ context: "verb" })`Copy`,
                 }
               : {})}
         onOpenChange={(open) => {
@@ -1158,7 +1158,7 @@ function SourceControlPanelContent(props: SourceControlPanelProps) {
           ) : null}
 
           <Section
-            title={gt("Changes", { $context: "source control section" })}
+            title={gt({ context: "source control section" })`Changes`}
             open={isOpen("changes")}
             onToggle={() => toggleSection(uiKey, "changes")}
             id="changes"
@@ -1193,7 +1193,7 @@ function SourceControlPanelContent(props: SourceControlPanelProps) {
           </Section>
 
           <Section
-            title={gt("Graph", { $context: "source control section" })}
+            title={gt({ context: "source control section" })`Graph`}
             open={isOpen("graph")}
             onToggle={() => toggleSection(uiKey, "graph")}
             id="graph"

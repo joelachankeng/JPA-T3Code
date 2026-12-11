@@ -56,7 +56,7 @@ function RevisionItems(props: {
       kind: "action",
       value: `revision:${commit.sha}`,
       searchTerms: [commit.subject, commit.shortSha, commit.authorName],
-      title: commit.subject || gt("(no message)"),
+      title: commit.subject || gt`(no message)`,
       description: `${commit.shortSha} · ${commit.authorName} · ${formatScmRelativeTime(commit.authorDate)}`,
       icon: <GitCommitHorizontal className="size-4 text-muted-foreground" />,
       run: async () => props.onChoose({ ref: commit.sha, label: commit.shortSha }),
@@ -86,7 +86,7 @@ function RefItems(props: {
       value: `branch:${branch.name}`,
       searchTerms: [branch.name],
       title: branch.name,
-      description: branch.current ? gt("Current branch") : branch.subject,
+      description: branch.current ? gt`Current branch` : branch.subject,
       icon: branch.remote ? (
         <Cloud className="size-4 text-muted-foreground" />
       ) : (
@@ -135,8 +135,8 @@ export function ScmRefPickerDialog(props: {
   const label =
     props.prompt ??
     (props.kind === "revision"
-      ? gt("Choose a commit to compare {path} with", { path: props.path })
-      : gt("Choose a branch or tag to compare {path} with", { path: props.path }));
+      ? gt`Choose a commit to compare ${{ path: props.path }} with`
+      : gt`Choose a branch or tag to compare ${{ path: props.path }} with`);
 
   const choose = (choice: ScmRefChoice) => {
     props.onOpenChange(false);
@@ -155,8 +155,8 @@ export function ScmRefPickerDialog(props: {
                 value: props.kind,
                 label:
                   props.kind === "revision"
-                    ? gt("Commits", { $context: "git view name" })
-                    : gt("Branches and tags"),
+                    ? gt({ context: "git view name" })`Commits`
+                    : gt`Branches and tags`,
                 items,
               },
             ]
@@ -172,12 +172,12 @@ export function ScmRefPickerDialog(props: {
       emptyStateMessage={
         state.error ??
         (state.isPending
-          ? gt("Loading…")
+          ? gt`Loading…`
           : query.trim()
-            ? gt("Nothing matches.")
+            ? gt`Nothing matches.`
             : props.kind === "revision"
-              ? gt("No commits touch this path.")
-              : gt("No branches or tags."))
+              ? gt`No commits touch this path.`
+              : gt`No branches or tags.`)
       }
     />
   );
@@ -193,8 +193,8 @@ export function ScmRefPickerDialog(props: {
           <CommandPaletteContent
             aria-label={label}
             autoHighlight="always"
-            escapeLabel={gt("Close")}
-            footerActionLabel={props.actionLabel ?? gt("Compare", { $context: "verb" })}
+            escapeLabel={gt`Close`}
+            footerActionLabel={props.actionLabel ?? gt({ context: "verb" })`Compare`}
             inputProps={{ placeholder: label }}
             mode="none"
             onItemHighlighted={(value) => setHighlighted(typeof value === "string" ? value : null)}

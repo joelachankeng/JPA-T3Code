@@ -39,7 +39,7 @@ After a merge, grep for each one and confirm it is still there.
 | Wiring                                                                                                            | Where it lives now                                                                           | What breaks without it                                                                                           |
 | ----------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
 | `source-control` and `timeline` surface kinds, `openTimeline`, `revealInFiles`, `renameFilePath`, `closeFilePath` | `apps/web/src/rightPanelStore.ts`                                                            | Surfaces never open; renamed or deleted files leave stale tabs                                                   |
-| `RIGHT_PANEL_STORAGE_VERSION` is the fork's own bump (currently 17)                                               | `apps/web/src/rightPanelStore.ts`                                                            | Saved panel state from an older build fails to load. If upstream raises its own version, set the fork's above it |
+| `RIGHT_PANEL_STORAGE_VERSION` is the fork's own bump (currently 18)                                               | `apps/web/src/rightPanelStore.ts`                                                            | Saved panel state from an older build fails to load. If upstream raises its own version, set the fork's above it |
 | `addSourceControlSurfaceStable`, `openTimelineSurfaceStable`, `revealInFilesSurfaceStable`                        | `apps/web/src/components/chat/useRightPanelActions.ts`, used by `ChatView.tsx`               | Launcher item and timeline links do nothing                                                                      |
 | `onAddSourceControl` / `sourceControlAvailable` props (optional; only the chat view passes them)                  | `ChatView.tsx` (via `ChatRightPanel`)                                                        | The launcher item disappears from the chat view                                                                  |
 | Source control launcher letter `G`, unique among the launcher's `shortcut` letters                                | `apps/web/src/components/RightPanelTabs.tsx` (both launcher action lists)                    | A duplicate letter silently loses: the first match wins, so the other surface has no key                         |
@@ -61,6 +61,13 @@ TypeScript's type instantiation depth limit. Upstream has its own split (`SplitW
 / `OtherWsRpcGroup` in `ws.ts`); it runs over `WsCoreRpcGroup`, and the scm group keeps its
 own layer. If upstream restructures this again, keep the scm handlers in their own layer
 rather than folding them back in.
+
+**Fork strings use GT v12 tagged templates.** Upstream moved to General Translation v12, where
+messages are `` gt`…` `` and `` msg`…` `` templates (values as `${{ name }}`, context as
+`` gt({ context })`…` ``) keyed by a hash of the English text. After a merge that changes the GT
+API, convert fork call sites, then run `vp run "@t3tools/web#i18n:generate"` and `vp fmt` on the
+catalogs; fork strings have English in every catalog, so taking upstream's catalogs and
+regenerating loses nothing. See [14_i18n.md](../internals/14_i18n.md).
 
 **Lint and knip apply to whole files.** The pre-commit hook lints every staged file in
 full. Touching an old fork file during a merge can surface lint debt against newer

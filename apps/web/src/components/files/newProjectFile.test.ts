@@ -57,7 +57,7 @@ describe("resolveNewProjectFilePath", () => {
   });
 
   it("refuses a path the write RPC would reject", () => {
-    expect(resolveNewProjectFilePath(`${"a".repeat(513)}.md`)).toEqual({
+    expect(resolveNewProjectFilePath(`${"a".repeat(4097)}.md`)).toEqual({
       error: "That path is too long.",
     });
   });

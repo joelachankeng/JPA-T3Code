@@ -927,7 +927,7 @@ const make = Effect.gen(function* () {
     const output = yield* softStdout(
       "Scm.view.contributors",
       input.cwd,
-      ["log", "--format=%an%ae%aI", `--max-count=${5_000}`],
+      ["log", "--format=%an%ae%aI", "--max-count=5000"],
       { timeoutMs: LOG_TIMEOUT_MS },
     );
     const byKey = new Map<string, { name: string; email: string; count: number; latest: string }>();

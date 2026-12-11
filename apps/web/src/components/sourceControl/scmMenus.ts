@@ -103,7 +103,7 @@ export function fileMenuItems(input: {
   const history: Item[] = [
     {
       id: "file-history",
-      label: m(msg("File History", { $context: "submenu of file history actions" })),
+      label: m(msg({ context: "submenu of file history actions" })`File History`),
       children: [
         { id: "history", label: m(msg("Open File History")) },
         { id: "history-graph", label: m(msg("Open File History in Commit Graph")) },
@@ -144,7 +144,7 @@ export function fileMenuItems(input: {
     ? [
         {
           id: "share",
-          label: m(msg("Share", { $context: "submenu of share actions" })),
+          label: m(msg({ context: "submenu of share actions" })`Share`),
           children: [
             { id: "remote-copy", label: m(msg("Copy Remote File URL")) },
             { id: "remote-copy-from", label: m(msg("Copy Remote File URL From…")) },

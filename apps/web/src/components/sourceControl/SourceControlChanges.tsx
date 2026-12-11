@@ -15,7 +15,7 @@ import {
   List as ListIcon,
   FileDiff,
 } from "lucide-react";
-import { msg, T, useGT, useMessages } from "gt-react";
+import { msg, T, useGT, useMessages, type Msg } from "gt-react";
 import { memo, useState } from "react";
 
 import { Button } from "~/components/ui/button";
@@ -89,10 +89,10 @@ export interface ScmFolderActions {
   readonly openVisualHistory: (folder: string) => void;
 }
 
-const GROUP_TITLES: Record<ScmGroupId, string> = {
+const GROUP_TITLES: Record<ScmGroupId, string | Msg> = {
   merge: msg("Merge Changes"),
   staged: msg("Staged Changes"),
-  changes: msg("Changes", { $context: "source control group of unstaged changes" }),
+  changes: msg({ context: "source control group of unstaged changes" })`Changes`,
 };
 
 function ToolbarButton(props: {
@@ -197,8 +197,8 @@ const FileRow = memo(function FileRow(props: {
         type="checkbox"
         aria-label={
           staged
-            ? gt("Unstage {path}", { path: props.entry.path })
-            : gt("Stage {path}", { path: props.entry.path })
+            ? gt`Unstage ${{ path: props.entry.path }}`
+            : gt`Stage ${{ path: props.entry.path }}`
         }
         checked={staged}
         className="size-3 shrink-0 cursor-pointer accent-primary"
@@ -229,17 +229,17 @@ const FileRow = memo(function FileRow(props: {
       {/* Hover actions appear beside the status letter, which stays, as in VS Code. */}
       <span className="hidden shrink-0 items-center gap-0.5 group-hover/row:flex">
         {openable ? (
-          <ToolbarButton label={gt("Open File")} onClick={props.onOpenFile}>
+          <ToolbarButton label={gt`Open File`} onClick={props.onOpenFile}>
             <FileDiff className="size-3.5" />
           </ToolbarButton>
         ) : null}
         {props.group !== "staged" ? (
-          <ToolbarButton label={gt("Discard Changes")} onClick={props.onDiscard}>
+          <ToolbarButton label={gt`Discard Changes`} onClick={props.onDiscard}>
             <Undo2 className="size-3.5" />
           </ToolbarButton>
         ) : null}
         <ToolbarButton
-          label={staged ? gt("Unstage Changes") : gt("Stage Changes")}
+          label={staged ? gt`Unstage Changes` : gt`Stage Changes`}
           onClick={props.onPrimaryAction}
         >
           {staged ? <Minus className="size-3.5" /> : <Plus className="size-3.5" />}
@@ -299,37 +299,37 @@ function DirectoryRow(props: {
     const paths = props.entries.map((entry) => entry.path);
     const leading =
       props.group === "staged"
-        ? ([{ id: "unstage", label: gt("Unstage Changes") }] as const)
+        ? ([{ id: "unstage", label: gt`Unstage Changes` }] as const)
         : props.group === "merge"
-          ? ([{ id: "stage", label: gt("Stage Changes") }] as const)
+          ? ([{ id: "stage", label: gt`Stage Changes` }] as const)
           : ([
-              { id: "discard", label: gt("Discard Changes") },
-              { id: "stage", label: gt("Stage Changes") },
-              { id: "gitignore", label: gt("Add to .gitignore") },
+              { id: "discard", label: gt`Discard Changes` },
+              { id: "stage", label: gt`Stage Changes` },
+              { id: "gitignore", label: gt`Add to .gitignore` },
             ] as const);
     void showContextMenu(
       [
         ...leading,
         {
           id: "open-changes-with",
-          label: gt("Open Changes with"),
+          label: gt`Open Changes with`,
           separatorBefore: true,
           children: [
-            { id: "compare-revision", label: gt("Open Folder Changes with Revision…") },
-            { id: "compare-ref", label: gt("Open Folder Changes with Branch or Tag…") },
+            { id: "compare-revision", label: gt`Open Folder Changes with Revision…` },
+            { id: "compare-ref", label: gt`Open Folder Changes with Branch or Tag…` },
           ],
         },
         {
           id: "folder-history",
-          label: gt("Folder History", { $context: "submenu of folder history actions" }),
+          label: gt({ context: "submenu of folder history actions" })`Folder History`,
           separatorBefore: true,
           children: [
-            { id: "history", label: gt("Open Folder History") },
-            { id: "history-graph", label: gt("Open Folder History in Commit Graph") },
-            { id: "history-visual", label: gt("Open Visual Folder History") },
+            { id: "history", label: gt`Open Folder History` },
+            { id: "history-graph", label: gt`Open Folder History in Commit Graph` },
+            { id: "history-visual", label: gt`Open Visual Folder History` },
           ],
         },
-        { id: "copy-patch", label: gt("Copy Changes (Patch)"), separatorBefore: true },
+        { id: "copy-patch", label: gt`Copy Changes (Patch)`, separatorBefore: true },
       ],
       { x: event.clientX, y: event.clientY },
     ).then((clicked) => {
@@ -375,16 +375,16 @@ function DirectoryRow(props: {
       <span className="min-w-0 flex-1 truncate text-foreground/80 text-xs">{props.label}</span>
       <span className="hidden shrink-0 items-center gap-0.5 group-hover/row:flex">
         {props.group === "changes" ? (
-          <ToolbarButton label={gt("Discard Changes")} onClick={props.onDiscard}>
+          <ToolbarButton label={gt`Discard Changes`} onClick={props.onDiscard}>
             <Undo2 className="size-3.5" />
           </ToolbarButton>
         ) : null}
         {staged ? (
-          <ToolbarButton label={gt("Unstage Changes")} onClick={props.onUnstage}>
+          <ToolbarButton label={gt`Unstage Changes`} onClick={props.onUnstage}>
             <Minus className="size-3.5" />
           </ToolbarButton>
         ) : (
-          <ToolbarButton label={gt("Stage Changes")} onClick={props.onStage}>
+          <ToolbarButton label={gt`Stage Changes`} onClick={props.onStage}>
             <Plus className="size-3.5" />
           </ToolbarButton>
         )}
@@ -453,13 +453,13 @@ function ChangeGroup(props: {
           {props.id === "changes" ? (
             <>
               <ToolbarButton
-                label={gt("Discard All Changes")}
+                label={gt`Discard All Changes`}
                 onClick={() => props.changes.onDiscard(props.entries)}
               >
                 <Undo2 className="size-3.5" />
               </ToolbarButton>
               <ToolbarButton
-                label={gt("Stage All Changes")}
+                label={gt`Stage All Changes`}
                 onClick={() => props.changes.onStage("changes", paths)}
               >
                 <Plus className="size-3.5" />
@@ -468,7 +468,7 @@ function ChangeGroup(props: {
           ) : null}
           {staged ? (
             <ToolbarButton
-              label={gt("Unstage All Changes")}
+              label={gt`Unstage All Changes`}
               onClick={() => props.changes.onUnstage(unstagePaths(props.entries))}
             >
               <Minus className="size-3.5" />
@@ -476,7 +476,7 @@ function ChangeGroup(props: {
           ) : null}
           {props.id === "merge" ? (
             <ToolbarButton
-              label={gt("Stage All Merge Changes")}
+              label={gt`Stage All Merge Changes`}
               onClick={() => props.changes.onStage("merge", paths)}
             >
               <Plus className="size-3.5" />
@@ -571,8 +571,8 @@ export function SourceControlChanges(props: SourceControlChangesProps) {
         <Textarea
           value={props.message}
           onChange={(event) => props.onMessageChange(event.target.value)}
-          placeholder={gt('Message (Ctrl+Enter to commit on "{branch}")', { branch: branchLabel })}
-          aria-label={gt("Commit message")}
+          placeholder={gt`Message (Ctrl+Enter to commit on "${{ branch: branchLabel }}")`}
+          aria-label={gt`Commit message`}
           rows={1}
           className="max-h-40 min-h-8 resize-y"
           onKeyDown={(event) => {
@@ -598,7 +598,7 @@ export function SourceControlChanges(props: SourceControlChangesProps) {
               <span className="truncate">{label}</span>
             </TooltipTrigger>
             <TooltipPopup>
-              {disabledReason ?? gt('{label} on "{branch}"', { label, branch: branchLabel })}
+              {disabledReason ?? gt`${{ label }} on "${{ branch: branchLabel }}"`}
             </TooltipPopup>
           </Tooltip>
           <GroupSeparator />
@@ -608,7 +608,7 @@ export function SourceControlChanges(props: SourceControlChangesProps) {
                 <Button
                   type="button"
                   size="icon-sm"
-                  aria-label={gt("More commit actions")}
+                  aria-label={gt`More commit actions`}
                   disabled={props.busy}
                 />
               }
@@ -624,7 +624,7 @@ export function SourceControlChanges(props: SourceControlChangesProps) {
               </MenuItem>
               <MenuSeparator />
               <MenuItem onClick={() => props.onAmendChange(!props.amend)}>
-                {props.amend ? gt("Cancel Amend") : gt("Amend Last Commit")}
+                {props.amend ? gt`Cancel Amend` : gt`Amend Last Commit`}
               </MenuItem>
             </MenuPopup>
           </Menu>
@@ -633,7 +633,7 @@ export function SourceControlChanges(props: SourceControlChangesProps) {
 
       <div className="flex items-center justify-end gap-0.5">
         <ToolbarButton
-          label={props.viewAsTree ? gt("View as List") : gt("View as Tree")}
+          label={props.viewAsTree ? gt`View as List` : gt`View as Tree`}
           onClick={() => props.onViewAsTreeChange(!props.viewAsTree)}
         >
           {props.viewAsTree ? <ListIcon className="size-3.5" /> : <ListTree className="size-3.5" />}
@@ -645,7 +645,7 @@ export function SourceControlChanges(props: SourceControlChangesProps) {
                 type="button"
                 variant="ghost-muted"
                 size="icon-xs"
-                aria-label={gt("Views and more actions")}
+                aria-label={gt`Views and more actions`}
               />
             }
           >
